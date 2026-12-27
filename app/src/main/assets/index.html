@@ -1,0 +1,3679 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<title>Reaction Timer Mix</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --surface: #131823;
+    --surface-2: #1a2130;
+    --input: #0f141e;
+    --border: #263045;
+    --border-strong: #374563;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #22d3ee;
+    --accent-dim: rgba(34, 211, 238, 0.14);
+    --green: #10b981;
+    --green-dim: rgba(16, 185, 129, 0.16);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.16);
+    --red: #f43f5e;
+    --red-dim: rgba(244, 63, 94, 0.16);
+    --radius: 14px;
+    --radius-sm: 10px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    line-height: 1.45;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body.session-active {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+    padding: 9px 14px;
+    font-weight: 600;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    user-select: none;
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+
+  button:hover {
+    border-color: var(--border-strong);
+    background: #222b3e;
+  }
+
+  button.primary {
+    background: linear-gradient(135deg, #06b6d4, #10b981);
+    color: #061016;
+    border-color: transparent;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+  }
+
+  button.primary:hover {
+    filter: brightness(1.08);
+  }
+
+  button.danger {
+    background: var(--red-dim);
+    color: #fda4af;
+    border-color: rgba(244, 63, 94, 0.35);
+  }
+
+  button.danger:hover {
+    background: rgba(244, 63, 94, 0.25);
+  }
+
+  button.ghost {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--muted);
+  }
+
+  button.ghost:hover {
+    color: var(--text);
+    background: var(--surface-2);
+  }
+
+  button.sm {
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+
+  button.icon-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+  }
+
+  input[type="number"],
+  input[type="text"],
+  select,
+  textarea {
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  input[type="number"]:focus,
+  input[type="text"]:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 24px;
+    cursor: pointer;
+  }
+
+  input[type="color"] {
+    width: 44px;
+    height: 38px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--input);
+    padding: 2px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(11, 14, 20, 0.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: calc(10px + var(--safe-top)) 14px 10px;
+  }
+
+  .topbar-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #22d3ee, #10b981);
+    color: #061016;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    flex-shrink: 0;
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.25);
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 14px 14px calc(98px + var(--safe-bottom));
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  @media (min-width: 880px) {
+    .container {
+      grid-template-columns: 1fr 1fr;
+      align-items: start;
+      gap: 16px;
+    }
+    .span-2 {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .badge.cyan {
+    color: var(--accent);
+    background: var(--accent-dim);
+    border-color: rgba(34, 211, 238, 0.3);
+  }
+
+  .badge.green {
+    color: #6ee7b7;
+    background: var(--green-dim);
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+
+  .badge.amber {
+    color: #fcd34d;
+    background: var(--amber-dim);
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  /* Grid helpers */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  @media (max-width: 420px) {
+    .grid-3 {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .field-val {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 12px 0;
+  }
+
+  /* Switch row */
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .switch-row.active-cyan {
+    border-color: rgba(34, 211, 238, 0.55);
+    background: rgba(34, 211, 238, 0.08);
+  }
+
+  .switch-row.active-amber {
+    border-color: rgba(245, 158, 11, 0.55);
+    background: rgba(245, 158, 11, 0.08);
+  }
+
+  .switch-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .switch-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .switch-desc {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Toggle pills */
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  @media (min-width: 560px) {
+    .cat-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .cat-chip {
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+
+  .cat-chip.on {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .cat-chip-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .cat-chip-count {
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cat-chip.on .cat-chip-count {
+    color: #a5f3fc;
+  }
+
+  /* Segmented control */
+  .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 7px 8px;
+    font-size: 12px;
+    border-radius: 7px;
+  }
+
+  .seg button.active {
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+
+  /* Weight bars */
+  .weight-row {
+    display: grid;
+    grid-template-columns: 108px 1fr 48px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .weight-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .weight-name {
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .weight-pct {
+    text-align: right;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Estimate box */
+  .est-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-top: 10px;
+  }
+
+  .est-val {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--green);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Stimulus Bank Tabs */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 14px;
+    scrollbar-width: thin;
+  }
+
+  .tab-btn {
+    white-space: nowrap;
+    flex: 1 0 auto;
+    padding: 9px 12px;
+    font-size: 13px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .tab-btn.active {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .tab-panel {
+    display: none;
+  }
+
+  .tab-panel.active {
+    display: block;
+  }
+
+  /* Color items */
+  .color-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .color-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+
+  .color-item.disabled {
+    opacity: 0.48;
+  }
+
+  .swatch {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.22);
+    flex-shrink: 0;
+  }
+
+  .color-name {
+    font-size: 13px;
+    font-weight: 600;
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .row-inline {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* Arrow 3x3 Compass Grid */
+  .arrow-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    max-width: 390px;
+    margin: 10px auto 0;
+  }
+
+  .arrow-cell {
+    aspect-ratio: 1 / 0.9;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.14s ease;
+  }
+
+  .arrow-cell.on {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .arrow-cell.center {
+    background: var(--input);
+    border-style: dashed;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .arrow-cell svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  .arrow-cell span {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.15;
+  }
+
+  .arrow-cell.on span {
+    color: var(--text);
+  }
+
+  /* Custom Text Items */
+  .text-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .text-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 8px 6px 10px;
+    max-width: 100%;
+  }
+
+  .text-chip.disabled {
+    opacity: 0.45;
+  }
+
+  .text-chip-label {
+    font-size: 13px;
+    font-weight: 600;
+    max-width: 210px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .chip-del {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 13px;
+    background: rgba(244, 63, 94, 0.14);
+    border-color: transparent;
+    color: #fda4af;
+  }
+
+  /* Custom Image Grid */
+  .img-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .img-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .img-card.disabled {
+    opacity: 0.48;
+  }
+
+  .img-thumb-wrap {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: #07090d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .img-thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .img-card-body {
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .img-card-body input[type="text"] {
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+
+  .img-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  /* Drop zone */
+  .upload-btn {
+    border: 1.5px dashed var(--border-strong);
+    background: var(--input);
+    padding: 14px;
+    width: 100%;
+    border-radius: var(--radius-sm);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .upload-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  /* Sticky Start Footer */
+  .start-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 25;
+    padding: 10px 14px calc(12px + var(--safe-bottom));
+    background: linear-gradient(180deg, rgba(11, 14, 20, 0), rgba(11, 14, 20, 0.94) 24%, rgba(11, 14, 20, 0.98) 100%);
+    pointer-events: none;
+  }
+
+  .start-bar-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .start-btn {
+    flex: 1;
+    height: 52px;
+    font-size: 16px;
+    border-radius: 14px;
+    box-shadow: 0 8px 26px rgba(16, 185, 129, 0.28);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: calc(68px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%) translateY(-12px);
+    z-index: 120;
+    background: #1e293b;
+    color: #f8fafc;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    max-width: 92vw;
+    text-align: center;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast.error {
+    background: #4c0519;
+    border-color: rgba(244, 63, 94, 0.6);
+    color: #fecdd3;
+  }
+
+  /* =========================================================
+     ACTIVE SESSION STAGE (FULLSCREEN)
+     ========================================================= */
+  #stage {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--bg);
+    user-select: none;
+    touch-action: manipulation;
+    overflow: hidden;
+  }
+
+  #stage.open {
+    display: flex;
+  }
+
+  #stage.sound-only {
+    background: #000000 !important;
+  }
+
+  .stage-hud {
+    position: relative;
+    z-index: 5;
+    padding: calc(10px + var(--safe-top)) 14px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .hud-pill {
+    background: rgba(0, 0, 0, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #fff;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #stage.sound-only .hud-pill {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.42);
+  }
+
+  #stage.sound-only.blind-black .stage-hud,
+  #stage.sound-only.blind-black .stage-center {
+    opacity: 0;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  #stage.sound-only .progress-track {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width 0.2s linear;
+  }
+
+  .stage-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: calc(74px + var(--safe-top)) 20px calc(92px + var(--safe-bottom));
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .stim-label {
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    line-height: 1.05;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    max-width: 96vw;
+  }
+
+  .stim-arrow-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    width: 100%;
+    height: 100%;
+  }
+
+  .stim-arrow-wrap svg {
+    width: min(68vw, 56vh);
+    height: min(68vw, 56vh);
+    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.45));
+  }
+
+  .stim-img-full {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+  }
+
+  .stim-img-full img {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .stim-img-caption {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(88px + var(--safe-bottom));
+    background: rgba(0, 0, 0, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 800;
+    max-width: 90vw;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .prep-num {
+    font-size: clamp(86px, 24vw, 170px);
+    font-weight: 900;
+    line-height: 1;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .prep-sub {
+    font-size: clamp(18px, 4vw, 28px);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.8);
+    margin-bottom: 10px;
+  }
+
+  .sound-only-indicator {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    color: rgba(255, 255, 255, 0.22);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .pulse-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(34, 211, 238, 0.28);
+  }
+
+  .stage-controls {
+    position: relative;
+    z-index: 6;
+    padding: 10px 14px calc(16px + var(--safe-bottom));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    background: rgba(15, 20, 30, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #fff;
+    padding: 11px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    min-width: 78px;
+  }
+
+  .ctrl-btn.stop {
+    background: rgba(244, 63, 94, 0.82);
+    border-color: rgba(255, 255, 255, 0.25);
+    color: #fff;
+  }
+
+  .ctrl-btn.muted {
+    background: rgba(245, 158, 11, 0.85);
+    color: #161002;
+    border-color: transparent;
+  }
+
+  #stage.sound-only .ctrl-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.48);
+  }
+
+  #stage.sound-only .ctrl-btn.stop {
+    background: rgba(244, 63, 94, 0.28);
+    color: rgba(255, 200, 210, 0.75);
+  }
+
+  /* Screen Lock Shield */
+  #lockShield {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: calc(34px + var(--safe-bottom));
+    background: rgba(0, 0, 0, 0.12);
+    touch-action: none;
+    user-select: none;
+  }
+
+  #lockShield.open {
+    display: flex;
+  }
+
+  .unlock-pill {
+    position: relative;
+    overflow: hidden;
+    background: rgba(15, 20, 30, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    padding: 12px 22px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 13px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .unlock-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    background: rgba(34, 211, 238, 0.45);
+    z-index: 0;
+  }
+
+  .unlock-text {
+    position: relative;
+    z-index: 1;
+  }
+
+  #stage.sound-only ~ #lockShield .unlock-pill {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.35);
+  }
+
+  /* Summary Modal */
+  #summaryModal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    background: rgba(5, 8, 13, 0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: calc(14px + var(--safe-top)) 14px calc(18px + var(--safe-bottom));
+    overflow-y: auto;
+  }
+
+  #summaryModal.open {
+    display: block;
+  }
+
+  .modal-card {
+    max-width: 760px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin: 14px 0;
+  }
+
+  @media (min-width: 560px) {
+    .stat-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .stat-box {
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+  }
+
+  .stat-k {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .stat-v {
+    margin-top: 4px;
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dist-item {
+    display: grid;
+    grid-template-columns: minmax(110px, 160px) 1fr 48px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+
+  .dist-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dist-bar-bg {
+    height: 10px;
+    background: var(--input);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .dist-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+  }
+
+  .log-wrap {
+    max-height: 250px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--input);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  th, td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* Simple inline utility */
+  .hidden { display: none !important; }
+  .mt-8 { margin-top: 8px; }
+  .mt-12 { margin-top: 12px; }
+  .mb-8 { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+      </div>
+      <div style="min-width:0">
+        <h1>REACTION TIMER MIX</h1>
+        <div class="brand-sub" id="envBadge">100% Offline • Warna, Arrow, Teks, Gambar &amp; Sound Only</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" id="btnQuickTest" title="Tes Suara & TTS" aria-label="Tes Suara">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btnFullscreen" title="Fullscreen" aria-label="Fullscreen">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- CARD 1: MODE & BOBOT CAMPUR -->
+  <section class="card span-2">
+    <div class="card-head">
+      <h2 class="card-title">1. Mode &amp; Campur (Mix)</h2>
+      <span class="badge cyan" id="activeModeBadge">Campur</span>
+    </div>
+
+    <div class="hint mb-8">Pilih 1 kategori untuk mode tunggal, atau centang 2+ kategori untuk <b>Mode Campur (Mix)</b> dalam 1× roll.</div>
+
+    <div class="cat-grid" id="catToggleGrid">
+      <div class="cat-chip on" data-cat="color" role="button" tabindex="0">
+        <div class="cat-chip-top"><span>🎨 Warna</span><input type="checkbox" id="chkCatColor" checked></div>
+        <div class="cat-chip-count" id="cntCatColor">6 aktif</div>
+      </div>
+      <div class="cat-chip on" data-cat="arrow" role="button" tabindex="0">
+        <div class="cat-chip-top"><span>➤ Arrows</span><input type="checkbox" id="chkCatArrow" checked></div>
+        <div class="cat-chip-count" id="cntCatArrow">8 aktif</div>
+      </div>
+      <div class="cat-chip" data-cat="text" role="button" tabindex="0">
+        <div class="cat-chip-top"><span>🔤 Bebas</span><input type="checkbox" id="chkCatText"></div>
+        <div class="cat-chip-count" id="cntCatText">4 aktif</div>
+      </div>
+      <div class="cat-chip" data-cat="image" role="button" tabindex="0">
+        <div class="cat-chip-top"><span>🖼️ Gambar</span><input type="checkbox" id="chkCatImage"></div>
+        <div class="cat-chip-count" id="cntCatImage">0 aktif</div>
+      </div>
+    </div>
+
+    <div id="weightSection" class="mt-12">
+      <div class="divider"></div>
+      <div class="row-inline mb-8" style="justify-content:space-between;">
+        <span style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;">Bobot Peluang Campur</span>
+        <button type="button" class="sm ghost" id="btnResetWeights">Ratakan Bobot</button>
+      </div>
+      <div id="weightSliders"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="grid-2">
+      <label class="switch-row" id="rowSoundOnly" for="chkSoundOnly">
+        <div class="switch-meta">
+          <span class="switch-title">Mode Sound Only (Tanpa Visual)</span>
+          <span class="switch-desc">Layar hitam pekat, hanya bunyi + TTS / getar</span>
+        </div>
+        <input type="checkbox" id="chkSoundOnly">
+      </label>
+
+      <label class="switch-row" id="rowBlindBlack" for="chkBlindBlack">
+        <div class="switch-meta">
+          <span class="switch-title">Hitam Polos Total (OLED)</span>
+          <span class="switch-desc">Sembunyikan HUD saat Sound Only aktif</span>
+        </div>
+        <input type="checkbox" id="chkBlindBlack">
+      </label>
+    </div>
+
+    <div class="grid-2 mt-8">
+      <label class="switch-row" for="chkNoRepeat">
+        <div class="switch-meta">
+          <span class="switch-title">Anti-Kembar Berturut</span>
+          <span class="switch-desc">Item yang sama tidak keluar 2× berurutan</span>
+        </div>
+        <input type="checkbox" id="chkNoRepeat" checked>
+      </label>
+
+      <label class="switch-row" for="chkVibrate">
+        <div class="switch-meta">
+          <span class="switch-title">Getar HP (Vibration)</span>
+          <span class="switch-desc">Bergetar bareng stimulus keluar</span>
+        </div>
+        <input type="checkbox" id="chkVibrate" checked>
+      </label>
+    </div>
+  </section>
+
+  <!-- CARD 2: TIMER, FLASH & RONDE -->
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">2. Timer, Flash &amp; Ronde</h2>
+      <span class="badge green" id="formatBadge">Tunggal</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="minDelay">Jeda Min (detik)</label>
+        <input type="number" id="minDelay" min="0.2" max="120" step="0.1" value="1.0">
+      </div>
+      <div class="field">
+        <label for="maxDelay">Jeda Max (detik)</label>
+        <input type="number" id="maxDelay" min="0.2" max="120" step="0.1" value="3.0">
+      </div>
+    </div>
+
+    <div class="grid-2 mt-8">
+      <div class="field">
+        <label for="prepSeconds">Countdown Siap (dtk)</label>
+        <input type="number" id="prepSeconds" min="0" max="15" step="1" value="3">
+      </div>
+      <div class="field">
+        <label for="flashMode">Durasi Tampil Visual</label>
+        <select id="flashMode">
+          <option value="hold">Tahan s/d roll berikut</option>
+          <option value="flash">Flash singkat (kembali gelap)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field mt-8 hidden" id="flashDurWrap">
+      <label for="flashDuration">Lama Flash (detik) <span class="field-val" id="flashDurVal">0.5 dtk</span></label>
+      <input type="range" id="flashDuration" min="0.1" max="5.0" step="0.1" value="0.5">
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="seg mb-8" id="sessionFormatSeg">
+      <button type="button" data-fmt="single" class="active">Repetisi Tunggal</button>
+      <button type="button" data-fmt="rounds">Multi-Ronde + Rest</button>
+    </div>
+
+    <div id="singleWrap">
+      <div class="grid-2">
+        <div class="field">
+          <label for="totalReps">Jumlah Repetisi</label>
+          <input type="number" id="totalReps" min="1" max="999" step="1" value="20">
+        </div>
+        <label class="switch-row" for="chkInfinite" style="align-self:end;height:39px;padding:0 12px;">
+          <span class="switch-title">Tanpa Batas (∞)</span>
+          <input type="checkbox" id="chkInfinite">
+        </label>
+      </div>
+    </div>
+
+    <div id="roundsWrap" class="hidden">
+      <div class="grid-3">
+        <div class="field">
+          <label for="roundCount">Jml Ronde</label>
+          <input type="number" id="roundCount" min="1" max="99" step="1" value="3">
+        </div>
+        <div class="field">
+          <label for="repsPerRound">Rep / Ronde</label>
+          <input type="number" id="repsPerRound" min="1" max="500" step="1" value="15">
+        </div>
+        <div class="field">
+          <label for="restSeconds">Rest (dtk)</label>
+          <input type="number" id="restSeconds" min="0" max="600" step="1" value="30">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2 mt-8">
+      <label class="switch-row" for="chkDoubleBeepLast">
+        <div class="switch-meta">
+          <span class="switch-title">Double Beep Akhir</span>
+          <span class="switch-desc">Penanda repetisi terakhir</span>
+        </div>
+        <input type="checkbox" id="chkDoubleBeepLast" checked>
+      </label>
+      <label class="switch-row" for="chkRoundSignals">
+        <div class="switch-meta">
+          <span class="switch-title">Penanda Ronde</span>
+          <span class="switch-desc">Klaxon mulai &amp; selesai ronde</span>
+        </div>
+        <input type="checkbox" id="chkRoundSignals" checked>
+      </label>
+    </div>
+
+    <div class="est-box">
+      <span style="font-size:12px;color:var(--muted);font-weight:700;">Estimasi Total Waktu</span>
+      <span class="est-val" id="estTimeText">00:23 – 01:03 (rata² ~00:43)</span>
+    </div>
+  </section>
+
+  <!-- CARD 3: AUDIO BOOST & VOICE (TTS) -->
+  <section class="card">
+    <div class="card-head">
+      <h2 class="card-title">3. Audio Keras &amp; Voice (TTS)</h2>
+      <span class="badge amber" id="ttsEngineBadge">Browser TTS</span>
+    </div>
+
+    <div class="grid-2">
+      <label class="switch-row" for="chkSoundEnabled">
+        <div class="switch-meta">
+          <span class="switch-title">Bunyi Sinyal</span>
+          <span class="switch-desc">Satu bunyi seragam</span>
+        </div>
+        <input type="checkbox" id="chkSoundEnabled" checked>
+      </label>
+      <div class="field">
+        <label for="soundType">Jenis Bunyi</label>
+        <select id="soundType">
+          <option value="beep">Beep Tajam</option>
+          <option value="buzzer">Buzzer</option>
+          <option value="horn">Horn / Klaxon</option>
+          <option value="whistle">Peluit (Whistle)</option>
+          <option value="click">Klik Metronome</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field mt-8">
+      <label for="audioGain">Gain Booster (Super Keras + Limiter) <span class="field-val" id="audioGainVal">180%</span></label>
+      <input type="range" id="audioGain" min="0" max="300" step="5" value="180">
+    </div>
+
+    <div class="grid-2 mt-8">
+      <div class="field">
+        <label for="toneFreq">Nada / Frekuensi <span class="field-val" id="toneFreqVal">1200 Hz</span></label>
+        <input type="range" id="toneFreq" min="300" max="3000" step="50" value="1200">
+      </div>
+      <div class="field">
+        <label for="toneDur">Durasi Bunyi <span class="field-val" id="toneDurVal">180 ms</span></label>
+        <input type="range" id="toneDur" min="60" max="600" step="20" value="180">
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <label class="switch-row" id="rowTts" for="chkTtsEnabled">
+      <div class="switch-meta">
+        <span class="switch-title">Aktifkan Voice (TTS)</span>
+        <span class="switch-desc">Sebut nama warna, arah arrow, teks, atau label gambar</span>
+      </div>
+      <input type="checkbox" id="chkTtsEnabled">
+    </label>
+
+    <div id="ttsOptionsWrap" class="hidden mt-8">
+      <div class="grid-2">
+        <div class="field">
+          <label for="ttsMode">Mode Audio</label>
+          <select id="ttsMode">
+            <option value="both">Bunyi + Voice</option>
+            <option value="voice_only">Voice Saja (tanpa beep)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="ttsLang">Bahasa Voice</label>
+          <select id="ttsLang">
+            <option value="id-ID">Indonesia (id-ID)</option>
+            <option value="en-US">English (en-US)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2 mt-8">
+        <div class="field">
+          <label for="ttsRate">Kecepatan Bicara <span class="field-val" id="ttsRateVal">1.25×</span></label>
+          <input type="range" id="ttsRate" min="0.8" max="2.0" step="0.05" value="1.25">
+        </div>
+        <div class="field">
+          <label for="ttsVol">Volume Voice <span class="field-val" id="ttsVolVal">100%</span></label>
+          <input type="range" id="ttsVol" min="10" max="100" step="5" value="100">
+        </div>
+      </div>
+    </div>
+
+    <div class="row-inline mt-12">
+      <button type="button" id="btnTestAudio" style="flex:1">🔊 Tes Bunyi &amp; Voice</button>
+      <div class="field" style="width:118px;gap:2px;">
+        <label for="vibrateMs" style="font-size:10px;">Getar: <span id="vibrateMsVal">90ms</span></label>
+        <input type="range" id="vibrateMs" min="30" max="300" step="10" value="90" style="height:18px;">
+      </div>
+    </div>
+  </section>
+
+  <!-- CARD 4: STIMULUS BANK -->
+  <section class="card span-2">
+    <div class="card-head">
+      <h2 class="card-title">4. Bank Stimulus</h2>
+      <span class="badge" id="bankSummaryBadge">14 aktif</span>
+    </div>
+
+    <div class="tabs" id="bankTabs">
+      <button type="button" class="tab-btn active" data-tab="color">🎨 Warna</button>
+      <button type="button" class="tab-btn" data-tab="arrow">➤ Arrows (8 Arah)</button>
+      <button type="button" class="tab-btn" data-tab="text">🔤 Input Bebas</button>
+      <button type="button" class="tab-btn" data-tab="image">🖼️ Custom Image</button>
+    </div>
+
+    <!-- TAB: WARNA -->
+    <div class="tab-panel active" id="panel-color">
+      <div class="row-inline" style="flex-wrap:wrap;justify-content:space-between;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
+          <input type="checkbox" id="chkShowColorName" checked>
+          Tampilkan teks nama warna di layar
+        </label>
+        <button type="button" class="sm ghost" id="btnResetColors">Reset 6 Warna Default</button>
+      </div>
+
+      <div class="row-inline mt-8">
+        <input type="color" id="newColorHex" value="#06b6d4" aria-label="Pilih warna baru">
+        <input type="text" id="newColorName" placeholder="Nama warna baru (mis: Cyan)">
+        <button type="button" id="btnAddColor">+ Tambah</button>
+      </div>
+
+      <div class="color-list" id="colorList"></div>
+    </div>
+
+    <!-- TAB: ARROWS -->
+    <div class="tab-panel" id="panel-arrow">
+      <div class="row-inline" style="flex-wrap:wrap;justify-content:space-between;gap:10px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
+          <input type="checkbox" id="chkShowArrowLabel" checked>
+          Tampilkan label arah
+        </label>
+        <div class="row-inline">
+          <span style="font-size:12px;color:var(--muted);font-weight:600;">Warna Panah:</span>
+          <select id="arrowColorMode" style="width:auto;padding:6px 10px;font-size:12px;">
+            <option value="#ffffff">Putih Tajam</option>
+            <option value="#22d3ee">Cyan</option>
+            <option value="#facc15">Kuning</option>
+            <option value="#4ade80">Hijau Neon</option>
+            <option value="random">Acak (Warna Aktif)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="arrow-grid" id="arrowGrid"></div>
+    </div>
+
+    <!-- TAB: INPUT BEBAS -->
+    <div class="tab-panel" id="panel-text">
+      <div class="row-inline">
+        <input type="text" id="newTextInput" placeholder="Ketik item bebas (mis: Kiri Depan, 1, Blok Atas)...">
+        <button type="button" id="btnAddText">+ Tambah</button>
+      </div>
+
+      <details class="mt-8">
+        <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--accent);">+ Tambah banyak sekaligus (pisah koma atau baris baru)</summary>
+        <div class="mt-8">
+          <textarea id="bulkTextInput" rows="3" placeholder="Contoh:&#10;Jab&#10;Straight&#10;Hook&#10;Backstep"></textarea>
+          <div class="row-inline mt-8" style="justify-content:flex-end;">
+            <button type="button" class="sm" id="btnAddBulkText">Tambahkan Semua</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="row-inline mt-12" style="justify-content:space-between;">
+        <span class="hint" id="textCountHint">4 item (4 aktif)</span>
+        <div class="row-inline">
+          <button type="button" class="sm ghost" id="btnEnableAllText">Aktifkan Semua</button>
+          <button type="button" class="sm danger" id="btnClearText">Hapus Semua</button>
+        </div>
+      </div>
+
+      <div class="text-list" id="textList"></div>
+    </div>
+
+    <!-- TAB: CUSTOM IMAGE -->
+    <div class="tab-panel" id="panel-image">
+      <div class="row-inline" style="flex-wrap:wrap;justify-content:space-between;gap:8px;">
+        <span class="badge" id="idbStatusBadge">Memeriksa penyimpanan...</span>
+        <div class="row-inline" style="flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="chkShowImgLabel" checked>
+            Label gambar
+          </label>
+          <select id="imgFitMode" style="width:auto;padding:6px 10px;font-size:12px;">
+            <option value="contain">Fit Utuh (Contain)</option>
+            <option value="cover">Penuh Layar (Cover)</option>
+          </select>
+        </div>
+      </div>
+
+      <input type="file" id="imageFileInput" accept="image/*" multiple class="hidden">
+      <button type="button" class="upload-btn mt-12" id="btnPickImages">
+        + Pilih Gambar JPG / PNG / WebP dari Galeri atau Komputer
+      </button>
+      <div class="hint mt-8">Gambar otomatis diperkecil (maks 1024px) agar transisi instan tanpa jeda dan 100% offline.</div>
+
+      <div class="row-inline mt-8" style="justify-content:space-between;">
+        <span class="hint" id="imgCountHint">0 gambar tersimpan</span>
+        <button type="button" class="sm danger" id="btnClearImages">Hapus Semua Gambar</button>
+      </div>
+
+      <div class="img-grid" id="imgGrid"></div>
+    </div>
+  </section>
+
+  <!-- CARD 5: BACKUP PENGATURAN (JSON) -->
+  <section class="card span-2">
+    <div class="card-head">
+      <h2 class="card-title">5. Backup &amp; Pindah Pengaturan (JSON)</h2>
+      <span class="badge">Auto-Save Aktif</span>
+    </div>
+    <div class="row-inline" style="flex-wrap:wrap;justify-content:space-between;gap:10px;">
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;">
+        <input type="checkbox" id="chkExportWithImages">
+        Sertakan gambar kustom saat ekspor (ukuran file lebih besar)
+      </label>
+      <div class="row-inline" style="flex-wrap:wrap;">
+        <button type="button" class="sm" id="btnExportJson">⬇ Ekspor JSON</button>
+        <input type="file" id="importJsonInput" accept=".json,application/json,text/plain" class="hidden">
+        <button type="button" class="sm" id="btnImportJson">⬆ Impor JSON</button>
+        <button type="button" class="sm danger" id="btnResetAll">Reset Default</button>
+      </div>
+    </div>
+    <div class="hint mt-8">Semua perubahan pengaturan otomatis tersimpan di perangkat ini. Gunakan Ekspor/Impor JSON untuk backup atau memindahkan konfigurasi antara laptop dan HP.</div>
+  </section>
+
+</main>
+
+<!-- STICKY START BAR -->
+<div class="start-bar">
+  <div class="start-bar-inner">
+    <button type="button" class="primary start-btn" id="btnStart">
+      ▶ MULAI SESI
+    </button>
+  </div>
+</div>
+
+<!-- ACTIVE SESSION STAGE -->
+<div id="stage" aria-live="polite">
+  <div class="stage-hud">
+    <div class="hud-row">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <span class="hud-pill" id="hudRound">Ronde 1/1</span>
+        <span class="hud-pill" id="hudRep">Rep 0/20</span>
+      </div>
+      <span class="hud-pill" id="hudClock">00:00.0</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="hudProgress"></div>
+    </div>
+  </div>
+
+  <div class="stage-center" id="stageCenter"></div>
+
+  <div class="stage-controls">
+    <button type="button" class="ctrl-btn" id="btnMute">🔊 Suara</button>
+    <button type="button" class="ctrl-btn" id="btnPause">⏸ Jeda</button>
+    <button type="button" class="ctrl-btn" id="btnLock">🔒 Kunci</button>
+    <button type="button" class="ctrl-btn stop" id="btnStop">■ Selesai</button>
+  </div>
+</div>
+
+<!-- SCREEN LOCK SHIELD -->
+<div id="lockShield">
+  <div class="unlock-pill" id="unlockHoldBtn">
+    <div class="unlock-fill" id="unlockFill"></div>
+    <span class="unlock-text">🔒 Layar Terkunci — Tahan 1,2 dtk atau tap 3×</span>
+  </div>
+</div>
+
+<!-- SUMMARY MODAL -->
+<div id="summaryModal">
+  <div class="modal-card">
+    <div class="card-head" style="margin-bottom:4px;">
+      <h2 class="card-title" style="font-size:16px;">Ringkasan Sesi</h2>
+      <button type="button" class="sm ghost" id="btnCloseSummary">Tutup</button>
+    </div>
+    <div class="hint" id="sumSubtitle">Sesi selesai</div>
+
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-k">Total Durasi</div><div class="stat-v" id="sumDur">00:00.0</div></div>
+      <div class="stat-box"><div class="stat-k">Total Rep</div><div class="stat-v" id="sumReps">0</div></div>
+      <div class="stat-box"><div class="stat-k">Rata² Jeda</div><div class="stat-v" id="sumAvg">0.00s</div></div>
+      <div class="stat-box"><div class="stat-k">Min / Max</div><div class="stat-v" id="sumMinMax" style="font-size:15px;padding-top:4px;">-</div></div>
+    </div>
+
+    <div id="sumCatWrap" class="mb-8">
+      <div class="card-title mb-8" style="font-size:12px;color:var(--muted);">Distribusi Kategori</div>
+      <div id="sumCatList"></div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="card-title mb-8" style="font-size:12px;color:var(--muted);">Distribusi Item</div>
+    <div id="sumItemList"></div>
+
+    <div class="divider"></div>
+    <div class="card-title mb-8" style="font-size:12px;color:var(--muted);">Riwayat Repetisi</div>
+    <div class="log-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Ronde</th><th>Rep</th><th>Kategori</th><th>Item</th><th>Jeda</th></tr>
+        </thead>
+        <tbody id="sumLogBody"></tbody>
+      </table>
+    </div>
+
+    <div class="row-inline mt-12" style="flex-wrap:wrap;justify-content:flex-end;">
+      <button type="button" id="btnCopySummary">📋 Salin Teks</button>
+      <button type="button" class="ghost" id="btnSummaryBack">Kembali ke Pengaturan</button>
+      <button type="button" class="primary" id="btnSummaryRetry">▶ Ulangi Sesi</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'reaction_timer_mix_v1';
+  const IDB_NAME = 'reaction_timer_mix_db';
+  const IDB_STORE = 'images';
+
+  const DEFAULT_COLORS = [
+    { id: 'c_red', name: 'Merah', hex: '#ef4444', enabled: true },
+    { id: 'c_blue', name: 'Biru', hex: '#2563eb', enabled: true },
+    { id: 'c_green', name: 'Hijau', hex: '#16a34a', enabled: true },
+    { id: 'c_yellow', name: 'Kuning', hex: '#eab308', enabled: true },
+    { id: 'c_orange', name: 'Oranye', hex: '#f97316', enabled: true },
+    { id: 'c_purple', name: 'Ungu', hex: '#9333ea', enabled: true }
+  ];
+
+  // 8 directional arrows ordered for compass 3x3 display
+  const ARROW_DEFS = [
+    { id: 'up_left',    label: 'Kiri Atas',   angle: -45,  grid: 0 },
+    { id: 'up',         label: 'Atas',        angle: 0,    grid: 1 },
+    { id: 'up_right',   label: 'Kanan Atas',  angle: 45,   grid: 2 },
+    { id: 'left',       label: 'Kiri',        angle: -90,  grid: 3 },
+    { id: 'right',      label: 'Kanan',       angle: 90,   grid: 5 },
+    { id: 'down_left',  label: 'Kiri Bawah',  angle: -135, grid: 6 },
+    { id: 'down',       label: 'Bawah',       angle: 180,  grid: 7 },
+    { id: 'down_right', label: 'Kanan Bawah', angle: 135,  grid: 8 }
+  ];
+
+  const DEFAULT_TEXTS = [
+    { id: 't_1', label: '1', enabled: true },
+    { id: 't_2', label: '2', enabled: true },
+    { id: 't_3', label: '3', enabled: true },
+    { id: 't_4', label: '4', enabled: true }
+  ];
+
+  function createDefaultState() {
+    return {
+      categories: { color: true, arrow: true, text: false, image: false },
+      weights: { color: 40, arrow: 40, text: 10, image: 10 },
+      soundOnly: false,
+      blindBlack: false,
+      noRepeat: true,
+      vibrate: true,
+      vibrateMs: 90,
+      minDelay: 1.0,
+      maxDelay: 3.0,
+      prepSeconds: 3,
+      flashMode: 'hold',
+      flashDuration: 0.5,
+      sessionFormat: 'single',
+      totalReps: 20,
+      infinite: false,
+      roundCount: 3,
+      repsPerRound: 15,
+      restSeconds: 30,
+      doubleBeepLast: true,
+      roundSignals: true,
+      soundEnabled: true,
+      soundType: 'beep',
+      audioGain: 180,
+      toneFreq: 1200,
+      toneDur: 180,
+      ttsEnabled: false,
+      ttsMode: 'both',
+      ttsLang: 'id-ID',
+      ttsRate: 1.25,
+      ttsVol: 100,
+      showColorName: true,
+      showArrowLabel: true,
+      arrowColorMode: '#ffffff',
+      showImgLabel: true,
+      imgFitMode: 'contain',
+      colors: DEFAULT_COLORS.map(c => ({ ...c })),
+      arrowsEnabled: {
+        up_left: true, up: true, up_right: true,
+        left: true, right: true,
+        down_left: true, down: true, down_right: true
+      },
+      texts: DEFAULT_TEXTS.map(t => ({ ...t }))
+    };
+  }
+
+  let state = loadState();
+  let customImages = []; // { id, label, dataUrl, enabled, createdAt }
+  let idb = null;
+  let idbAvailable = false;
+
+  // Native Android bridge detection
+  const hasAndroidTTS = typeof window.AndroidTTS !== 'undefined' && typeof window.AndroidTTS.speak === 'function';
+  const hasAndroidBridge = typeof window.AndroidBridge !== 'undefined';
+
+  // DOM helper
+  const $ = id => document.getElementById(id);
+
+  function uid(prefix = 'id') {
+    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(msg, isError = false, ms = 2400) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.className = 'toast show' + (isError ? ' error' : '');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function loadState() {
+    const def = createDefaultState();
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return def;
+      const parsed = JSON.parse(raw);
+      return {
+        ...def,
+        ...parsed,
+        categories: { ...def.categories, ...(parsed.categories || {}) },
+        weights: { ...def.weights, ...(parsed.weights || {}) },
+        arrowsEnabled: { ...def.arrowsEnabled, ...(parsed.arrowsEnabled || {}) },
+        colors: Array.isArray(parsed.colors) ? parsed.colors : def.colors,
+        texts: Array.isArray(parsed.texts) ? parsed.texts : def.texts
+      };
+    } catch (_) {
+      return def;
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {
+      // Storage unavailable
+    }
+  }
+
+  function formatTime(sec, withDec = false) {
+    sec = Math.max(0, sec);
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    const dec = Math.floor((sec - Math.floor(sec)) * 10);
+    const mm = String(m).padStart(2, '0');
+    const ss = String(s).padStart(2, '0');
+    return withDec ? `${mm}:${ss}.${dec}` : `${mm}:${ss}`;
+  }
+
+  function contrastText(hex) {
+    const clean = (hex || '#000000').replace('#', '');
+    if (clean.length !== 6) return '#ffffff';
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+    return yiq >= 150 ? '#0b0e14' : '#ffffff';
+  }
+
+  function arrowSvg(angle, color = '#ffffff') {
+    // Bold sharp tactical upward arrow rotated by angle
+    return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="transform:rotate(${angle}deg);">
+      <path d="M50 8 L88 46 L68 46 L68 92 L32 92 L32 46 L12 46 Z" fill="${escapeHtml(color)}" stroke="rgba(0,0,0,0.35)" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 2. INDEXEDDB FOR CUSTOM IMAGES (with graceful fallback)
+  // ---------------------------------------------------------------------------
+  function initIndexedDB() {
+    return new Promise(resolve => {
+      const badge = $('idbStatusBadge');
+      try {
+        if (!window.indexedDB) {
+          badge.textContent = 'Mode Memori (IDB tidak tersedia)';
+          badge.className = 'badge amber';
+          return resolve();
+        }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = e => {
+          idb = e.target.result;
+          idbAvailable = true;
+          badge.textContent = 'Tersimpan Permanen (Offline)';
+          badge.className = 'badge green';
+          loadImagesFromIDB().then(resolve);
+        };
+        req.onerror = () => {
+          badge.textContent = 'Sementara di Memori (dibatasi browser)';
+          badge.className = 'badge amber';
+          resolve();
+        };
+      } catch (_) {
+        badge.textContent = 'Sementara di Memori (dibatasi browser)';
+        badge.className = 'badge amber';
+        resolve();
+      }
+    });
+  }
+
+  function loadImagesFromIDB() {
+    return new Promise(resolve => {
+      if (!idbAvailable || !idb) return resolve();
+      try {
+        const tx = idb.transaction(IDB_STORE, 'readonly');
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const items = Array.isArray(req.result) ? req.result : [];
+          items.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+          customImages = items;
+          renderImages();
+          updateBadgesAndWeights();
+          resolve();
+        };
+        req.onerror = () => resolve();
+      } catch (_) {
+        resolve();
+      }
+    });
+  }
+
+  function idbPutImage(imgObj) {
+    if (!idbAvailable || !idb) return;
+    try {
+      const tx = idb.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(imgObj);
+    } catch (_) { /* ignore */ }
+  }
+
+  function idbDeleteImage(id) {
+    if (!idbAvailable || !idb) return;
+    try {
+      const tx = idb.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(id);
+    } catch (_) { /* ignore */ }
+  }
+
+  function idbClearImages() {
+    if (!idbAvailable || !idb) return;
+    try {
+      const tx = idb.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).clear();
+    } catch (_) { /* ignore */ }
+  }
+
+  function compressImageFile(file, maxDim = 1024, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Gagal membaca file'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('File bukan gambar yang valid'));
+        img.onload = () => {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) {
+              h = Math.round(h * (maxDim / w));
+              w = maxDim;
+            } else {
+              w = Math.round(w * (maxDim / h));
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. AUDIO ENGINE (Gain Boost 0-300% + Compressor Limiter) & TTS
+  // ---------------------------------------------------------------------------
+  let audioCtx = null;
+  let masterGain = null;
+  let compressor = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.value = -3;
+      compressor.knee.value = 6;
+      compressor.ratio.value = 12;
+      compressor.attack.value = 0.002;
+      compressor.release.value = 0.09;
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = (state.audioGain / 100) * 0.95;
+
+      masterGain.connect(compressor);
+      compressor.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    masterGain.gain.setValueAtTime((state.audioGain / 100) * 0.95, audioCtx.currentTime);
+    return audioCtx;
+  }
+
+  function playTone(type, freqOverride, durMsOverride, delaySec = 0) {
+    if (session.muted) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+
+    const kind = type || state.soundType;
+    const freq = freqOverride || state.toneFreq;
+    const dur = Math.max(0.03, (durMsOverride || state.toneDur) / 1000);
+    const start = ctx.currentTime + delaySec;
+
+    if (kind === 'beep') {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.exponentialRampToValueAtTime(1.0, start + 0.008);
+      g.gain.setValueAtTime(1.0, start + Math.max(0.01, dur - 0.02));
+      g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(start); osc.stop(start + dur + 0.01);
+    } else if (kind === 'buzzer') {
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc1.type = 'sawtooth';
+      osc2.type = 'square';
+      const base = Math.max(180, freq * 0.35);
+      osc1.frequency.setValueAtTime(base, start);
+      osc2.frequency.setValueAtTime(base * 1.03, start);
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.linearRampToValueAtTime(0.75, start + 0.01);
+      g.gain.setValueAtTime(0.75, start + Math.max(0.015, dur - 0.025));
+      g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+      osc1.connect(g); osc2.connect(g); g.connect(masterGain);
+      osc1.start(start); osc2.start(start);
+      osc1.stop(start + dur + 0.01); osc2.stop(start + dur + 0.01);
+    } else if (kind === 'horn') {
+      const freqs = [Math.max(220, freq * 0.36), Math.max(280, freq * 0.45)];
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.linearRampToValueAtTime(0.62, start + 0.015);
+      g.gain.setValueAtTime(0.62, start + Math.max(0.02, dur - 0.04));
+      g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+      g.connect(masterGain);
+      freqs.forEach(f => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, start);
+        osc.connect(g);
+        osc.start(start);
+        osc.stop(start + dur + 0.015);
+      });
+    } else if (kind === 'whistle') {
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const g = ctx.createGain();
+      const baseF = Math.max(1800, freq * 1.45);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseF, start);
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(34, start);
+      lfoGain.gain.setValueAtTime(110, start);
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      g.gain.setValueAtTime(0.001, start);
+      g.gain.linearRampToValueAtTime(0.95, start + 0.015);
+      g.gain.setValueAtTime(0.95, start + Math.max(0.02, dur - 0.03));
+      g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(start); lfo.start(start);
+      osc.stop(start + dur + 0.015); lfo.stop(start + dur + 0.015);
+    } else {
+      // click
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq * 1.35, start);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(180, freq * 0.45), start + 0.04);
+      g.gain.setValueAtTime(1.0, start);
+      g.gain.exponentialRampToValueAtTime(0.001, start + 0.055);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(start); osc.stop(start + 0.06);
+    }
+  }
+
+  function playCueAudio(isLastRepOfRound = false) {
+    if (session.muted) return;
+    const playBeep = state.soundEnabled && (!state.ttsEnabled || state.ttsMode === 'both');
+    if (playBeep) {
+      playTone(state.soundType, state.toneFreq, state.toneDur, 0);
+      if (isLastRepOfRound && state.doubleBeepLast) {
+        playTone(state.soundType, state.toneFreq * 1.18, Math.max(90, state.toneDur * 0.72), (state.toneDur / 1000) + 0.08);
+      }
+    }
+  }
+
+  function playPrepTick(isGo = false) {
+    if (session.muted || !state.soundEnabled) return;
+    if (isGo) {
+      playTone('horn', 1400, 340, 0);
+    } else {
+      playTone('beep', 820, 110, 0);
+    }
+  }
+
+  function playRoundHorn(isFinish = false) {
+    if (session.muted || !state.soundEnabled || !state.roundSignals) return;
+    if (isFinish) {
+      playTone('horn', 1000, 260, 0);
+      playTone('horn', 780, 420, 0.32);
+    } else {
+      playTone('horn', 1100, 320, 0);
+    }
+  }
+
+  function stopTTS() {
+    try {
+      if (hasAndroidTTS) {
+        window.AndroidTTS.stop();
+      } else if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    } catch (_) { /* ignore */ }
+  }
+
+  function speakTTS(text) {
+    if (!state.ttsEnabled || session.muted || !text) return;
+    const clean = String(text).trim();
+    if (!clean) return;
+    const rate = Number(state.ttsRate) || 1.25;
+    const vol = Math.min(1, Math.max(0.05, (Number(state.ttsVol) || 100) / 100));
+    const lang = state.ttsLang || 'id-ID';
+    try {
+      if (hasAndroidTTS) {
+        window.AndroidTTS.speak(clean, lang, rate, 1.0, vol);
+      } else if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(clean);
+        utt.lang = lang;
+        utt.rate = rate;
+        utt.pitch = 1.0;
+        utt.volume = vol;
+        // Prefer matching voice if available
+        const voices = window.speechSynthesis.getVoices();
+        if (voices && voices.length) {
+          const match = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
+          if (match) utt.voice = match;
+        }
+        window.speechSynthesis.speak(utt);
+      }
+    } catch (_) { /* ignore */ }
+  }
+
+  function vibrate(ms) {
+    if (!state.vibrate) return;
+    const dur = Math.max(20, Number(ms || state.vibrateMs) || 90);
+    try {
+      if (hasAndroidBridge && typeof window.AndroidBridge.vibrate === 'function') {
+        window.AndroidBridge.vibrate(dur);
+      } else if (navigator.vibrate) {
+        navigator.vibrate(dur);
+      }
+    } catch (_) { /* ignore */ }
+  }
+
+  // Wake Lock management
+  let wakeLockObj = null;
+  async function acquireWakeLock() {
+    try {
+      if (hasAndroidBridge && typeof window.AndroidBridge.setSessionActive === 'function') {
+        window.AndroidBridge.setSessionActive(true);
+      }
+      if ('wakeLock' in navigator) {
+        wakeLockObj = await navigator.wakeLock.request('screen');
+        wakeLockObj.addEventListener('release', () => { wakeLockObj = null; });
+      }
+    } catch (_) { /* ignore */ }
+  }
+
+  function releaseWakeLock() {
+    try {
+      if (hasAndroidBridge && typeof window.AndroidBridge.setSessionActive === 'function') {
+        window.AndroidBridge.setSessionActive(false);
+      }
+      if (wakeLockObj) {
+        wakeLockObj.release().catch(() => {});
+        wakeLockObj = null;
+      }
+    } catch (_) { /* ignore */ }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && session.active && !session.paused) {
+      acquireWakeLock();
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // 4. UI RENDERING & BINDING
+  // ---------------------------------------------------------------------------
+  function getActiveItemsByCat() {
+    const colors = state.colors.filter(c => c.enabled);
+    const arrows = ARROW_DEFS.filter(a => state.arrowsEnabled[a.id]);
+    const texts = state.texts.filter(t => t.enabled);
+    const images = customImages.filter(i => i.enabled);
+    return { color: colors, arrow: arrows, text: texts, image: images };
+  }
+
+  function getEnabledCategoriesWithItems() {
+    const byCat = getActiveItemsByCat();
+    return ['color', 'arrow', 'text', 'image'].filter(cat => state.categories[cat] && byCat[cat].length > 0);
+  }
+
+  function renderColors() {
+    const list = $('colorList');
+    if (!state.colors.length) {
+      list.innerHTML = `<div class="hint">Belum ada warna. Tambahkan warna baru atau reset default.</div>`;
+      return;
+    }
+    list.innerHTML = state.colors.map(c => `
+      <div class="color-item ${c.enabled ? '' : 'disabled'}">
+        <input type="checkbox" ${c.enabled ? 'checked' : ''} data-action="toggle-color" data-id="${escapeHtml(c.id)}">
+        <div class="swatch" style="background:${escapeHtml(c.hex)}"></div>
+        <span class="color-name" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</span>
+        <button type="button" class="chip-del" data-action="del-color" data-id="${escapeHtml(c.id)}" aria-label="Hapus">×</button>
+      </div>
+    `).join('');
+  }
+
+  function renderArrows() {
+    const grid = $('arrowGrid');
+    const cells = new Array(9).fill(null);
+    ARROW_DEFS.forEach(a => { cells[a.grid] = a; });
+    const allOn = ARROW_DEFS.every(a => state.arrowsEnabled[a.id]);
+    grid.innerHTML = cells.map((a, idx) => {
+      if (idx === 4) {
+        return `<div class="arrow-cell center" id="btnToggleAllArrows" role="button" tabindex="0">
+          ${allOn ? 'Matikan<br>Semua' : 'Aktifkan<br>Semua'}
+        </div>`;
+      }
+      const on = !!state.arrowsEnabled[a.id];
+      return `<div class="arrow-cell ${on ? 'on' : ''}" data-action="toggle-arrow" data-id="${a.id}" role="button" tabindex="0">
+        ${arrowSvg(a.angle, on ? '#22d3ee' : '#64748b')}
+        <span>${escapeHtml(a.label)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function renderTexts() {
+    const list = $('textList');
+    const activeCount = state.texts.filter(t => t.enabled).length;
+    $('textCountHint').textContent = `${state.texts.length} item (${activeCount} aktif)`;
+    if (!state.texts.length) {
+      list.innerHTML = `<div class="hint">Belum ada item bebas. Tambahkan teks, angka, atau nama teknik di atas.</div>`;
+      return;
+    }
+    list.innerHTML = state.texts.map(t => `
+      <div class="text-chip ${t.enabled ? '' : 'disabled'}">
+        <input type="checkbox" ${t.enabled ? 'checked' : ''} data-action="toggle-text" data-id="${escapeHtml(t.id)}">
+        <span class="text-chip-label" title="${escapeHtml(t.label)}">${escapeHtml(t.label)}</span>
+        <button type="button" class="chip-del" data-action="del-text" data-id="${escapeHtml(t.id)}" aria-label="Hapus">×</button>
+      </div>
+    `).join('');
+  }
+
+  function renderImages() {
+    const grid = $('imgGrid');
+    const activeCount = customImages.filter(i => i.enabled).length;
+    $('imgCountHint').textContent = `${customImages.length} gambar tersimpan (${activeCount} aktif)`;
+    if (!customImages.length) {
+      grid.innerHTML = `<div class="hint" style="grid-column:1/-1;">Belum ada gambar kustom. Tap tombol pilih gambar di atas untuk menambahkan JPG, PNG, atau WebP.</div>`;
+      return;
+    }
+    grid.innerHTML = customImages.map(img => `
+      <div class="img-card ${img.enabled ? '' : 'disabled'}">
+        <div class="img-thumb-wrap">
+          <img src="${img.dataUrl}" alt="${escapeHtml(img.label)}">
+        </div>
+        <div class="img-card-body">
+          <input type="text" value="${escapeHtml(img.label)}" placeholder="Label gambar" data-action="rename-img" data-id="${escapeHtml(img.id)}">
+          <div class="img-card-actions">
+            <label style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;cursor:pointer;">
+              <input type="checkbox" ${img.enabled ? 'checked' : ''} data-action="toggle-img" data-id="${escapeHtml(img.id)}">
+              Aktif
+            </label>
+            <button type="button" class="chip-del" data-action="del-img" data-id="${escapeHtml(img.id)}" aria-label="Hapus">×</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function updateBadgesAndWeights() {
+    const byCat = getActiveItemsByCat();
+    $('cntCatColor').textContent = `${byCat.color.length} aktif`;
+    $('cntCatArrow').textContent = `${byCat.arrow.length} aktif`;
+    $('cntCatText').textContent = `${byCat.text.length} aktif`;
+    $('cntCatImage').textContent = `${byCat.image.length} aktif`;
+
+    document.querySelectorAll('.cat-chip').forEach(chip => {
+      const cat = chip.dataset.cat;
+      chip.classList.toggle('on', !!state.categories[cat]);
+    });
+
+    $('chkCatColor').checked = !!state.categories.color;
+    $('chkCatArrow').checked = !!state.categories.arrow;
+    $('chkCatText').checked = !!state.categories.text;
+    $('chkCatImage').checked = !!state.categories.image;
+
+    const checkedCats = ['color', 'arrow', 'text', 'image'].filter(c => state.categories[c]);
+    const modeNames = { color: 'Warna', arrow: 'Arrows', text: 'Bebas', image: 'Gambar' };
+    if (state.soundOnly) {
+      $('activeModeBadge').textContent = checkedCats.length > 1 ? 'Sound Only (Campur)' : `Sound Only (${modeNames[checkedCats[0]] || '-'})`;
+      $('activeModeBadge').className = 'badge amber';
+    } else if (checkedCats.length > 1) {
+      $('activeModeBadge').textContent = `Campur (${checkedCats.length} Kategori)`;
+      $('activeModeBadge').className = 'badge cyan';
+    } else if (checkedCats.length === 1) {
+      $('activeModeBadge').textContent = `Tunggal: ${modeNames[checkedCats[0]]}`;
+      $('activeModeBadge').className = 'badge green';
+    } else {
+      $('activeModeBadge').textContent = 'Belum ada kategori';
+      $('activeModeBadge').className = 'badge';
+    }
+
+    const totalActiveItems = checkedCats.reduce((acc, c) => acc + byCat[c].length, 0);
+    $('bankSummaryBadge').textContent = `${totalActiveItems} item aktif siap dipakai`;
+
+    // Weight sliders shown when >= 2 categories checked
+    const weightSection = $('weightSection');
+    if (checkedCats.length >= 2) {
+      weightSection.classList.remove('hidden');
+      const totalW = checkedCats.reduce((acc, c) => acc + Math.max(0, Number(state.weights[c]) || 0), 0);
+      $('weightSliders').innerHTML = checkedCats.map(c => {
+        const rawW = Math.max(0, Number(state.weights[c]) || 0);
+        const pct = totalW > 0 ? Math.round((rawW / totalW) * 100) : Math.round(100 / checkedCats.length);
+        const warnEmpty = byCat[c].length === 0 ? ' (0 item!)' : '';
+        return `
+          <div class="weight-row">
+            <span class="weight-name">${modeNames[c]}${warnEmpty}</span>
+            <input type="range" min="0" max="100" step="5" value="${rawW}" data-weight-cat="${c}">
+            <span class="weight-pct">${pct}%</span>
+          </div>
+        `;
+      }).join('');
+      $('weightSliders').querySelectorAll('input[type="range"]').forEach(rng => {
+        rng.addEventListener('input', e => {
+          const cat = e.target.dataset.weightCat;
+          state.weights[cat] = Number(e.target.value);
+          saveState();
+          // Live update pct labels only so slider focus isn't lost
+          const tW = checkedCats.reduce((acc, c) => acc + Math.max(0, Number(state.weights[c]) || 0), 0);
+          $('weightSliders').querySelectorAll('.weight-row').forEach((row, idx) => {
+            const c = checkedCats[idx];
+            const w = Math.max(0, Number(state.weights[c]) || 0);
+            const p = tW > 0 ? Math.round((w / tW) * 100) : Math.round(100 / checkedCats.length);
+            row.querySelector('.weight-pct').textContent = `${p}%`;
+          });
+        });
+      });
+    } else {
+      weightSection.classList.add('hidden');
+    }
+
+    $('rowSoundOnly').classList.toggle('active-amber', !!state.soundOnly);
+    $('rowBlindBlack').classList.toggle('active-amber', !!state.soundOnly && !!state.blindBlack);
+    $('rowTts').classList.toggle('active-cyan', !!state.ttsEnabled);
+  }
+
+  function updateEstimate() {
+    const min = Math.max(0.2, Number(state.minDelay) || 1.0);
+    const max = Math.max(min, Number(state.maxDelay) || min);
+    const prep = Math.max(0, Number(state.prepSeconds) || 0);
+
+    if (state.sessionFormat === 'single' && state.infinite) {
+      $('estTimeText').textContent = '∞ Tanpa Batas (tekan Selesai kapan saja)';
+      $('formatBadge').textContent = 'Tunggal ∞';
+      return;
+    }
+
+    let totalReps = 0;
+    let totalRest = 0;
+    if (state.sessionFormat === 'single') {
+      totalReps = Math.max(1, Number(state.totalReps) || 1);
+      $('formatBadge').textContent = `${totalReps} Rep`;
+    } else {
+      const r = Math.max(1, Number(state.roundCount) || 1);
+      const n = Math.max(1, Number(state.repsPerRound) || 1);
+      const rest = Math.max(0, Number(state.restSeconds) || 0);
+      totalReps = r * n;
+      totalRest = Math.max(0, r - 1) * rest;
+      $('formatBadge').textContent = `${r}×${n} Rep`;
+    }
+
+    const avg = (min + max) / 2;
+    const minTotal = prep + totalRest + totalReps * min;
+    const maxTotal = prep + totalRest + totalReps * max;
+    const avgTotal = prep + totalRest + totalReps * avg;
+
+    $('estTimeText').textContent = `${formatTime(minTotal)} – ${formatTime(maxTotal)} (rata² ~${formatTime(avgTotal)})`;
+  }
+
+  function syncFormFromState() {
+    $('chkSoundOnly').checked = !!state.soundOnly;
+    $('chkBlindBlack').checked = !!state.blindBlack;
+    $('chkNoRepeat').checked = !!state.noRepeat;
+    $('chkVibrate').checked = !!state.vibrate;
+    $('vibrateMs').value = state.vibrateMs;
+    $('vibrateMsVal').textContent = `${state.vibrateMs}ms`;
+
+    $('minDelay').value = state.minDelay;
+    $('maxDelay').value = state.maxDelay;
+    $('prepSeconds').value = state.prepSeconds;
+    $('flashMode').value = state.flashMode;
+    $('flashDuration').value = state.flashDuration;
+    $('flashDurVal').textContent = `${Number(state.flashDuration).toFixed(1)} dtk`;
+    $('flashDurWrap').classList.toggle('hidden', state.flashMode !== 'flash');
+
+    document.querySelectorAll('#sessionFormatSeg button').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.fmt === state.sessionFormat);
+    });
+    $('singleWrap').classList.toggle('hidden', state.sessionFormat !== 'single');
+    $('roundsWrap').classList.toggle('hidden', state.sessionFormat !== 'rounds');
+
+    $('totalReps').value = state.totalReps;
+    $('chkInfinite').checked = !!state.infinite;
+    $('totalReps').disabled = !!state.infinite;
+    $('roundCount').value = state.roundCount;
+    $('repsPerRound').value = state.repsPerRound;
+    $('restSeconds').value = state.restSeconds;
+    $('chkDoubleBeepLast').checked = !!state.doubleBeepLast;
+    $('chkRoundSignals').checked = !!state.roundSignals;
+
+    $('chkSoundEnabled').checked = !!state.soundEnabled;
+    $('soundType').value = state.soundType;
+    $('audioGain').value = state.audioGain;
+    $('audioGainVal').textContent = `${state.audioGain}%`;
+    $('toneFreq').value = state.toneFreq;
+    $('toneFreqVal').textContent = `${state.toneFreq} Hz`;
+    $('toneDur').value = state.toneDur;
+    $('toneDurVal').textContent = `${state.toneDur} ms`;
+
+    $('chkTtsEnabled').checked = !!state.ttsEnabled;
+    $('ttsOptionsWrap').classList.toggle('hidden', !state.ttsEnabled);
+    $('ttsMode').value = state.ttsMode;
+    $('ttsLang').value = state.ttsLang;
+    $('ttsRate').value = state.ttsRate;
+    $('ttsRateVal').textContent = `${Number(state.ttsRate).toFixed(2)}×`;
+    $('ttsVol').value = state.ttsVol;
+    $('ttsVolVal').textContent = `${state.ttsVol}%`;
+
+    $('chkShowColorName').checked = !!state.showColorName;
+    $('chkShowArrowLabel').checked = !!state.showArrowLabel;
+    $('arrowColorMode').value = state.arrowColorMode;
+    $('chkShowImgLabel').checked = !!state.showImgLabel;
+    $('imgFitMode').value = state.imgFitMode;
+
+    if (hasAndroidTTS) {
+      $('ttsEngineBadge').textContent = 'Native Android TTS';
+      $('ttsEngineBadge').className = 'badge green';
+      $('envBadge').textContent = 'APK Android Offline • Native TTS & Vibration';
+    } else if ('speechSynthesis' in window) {
+      $('ttsEngineBadge').textContent = 'Browser TTS';
+      $('ttsEngineBadge').className = 'badge amber';
+    } else {
+      $('ttsEngineBadge').textContent = 'TTS Tidak Didukung';
+      $('ttsEngineBadge').className = 'badge';
+    }
+
+    renderColors();
+    renderArrows();
+    renderTexts();
+    renderImages();
+    updateBadgesAndWeights();
+    updateEstimate();
+  }
+
+  // Bind UI events
+  function bindEvents() {
+    // Category chips
+    document.querySelectorAll('.cat-chip').forEach(chip => {
+      const cat = chip.dataset.cat;
+      chip.addEventListener('click', e => {
+        if (e.target.tagName === 'INPUT') {
+          state.categories[cat] = e.target.checked;
+        } else {
+          state.categories[cat] = !state.categories[cat];
+        }
+        saveState();
+        updateBadgesAndWeights();
+      });
+    });
+
+    $('btnResetWeights').addEventListener('click', () => {
+      state.weights = { color: 25, arrow: 25, text: 25, image: 25 };
+      saveState();
+      updateBadgesAndWeights();
+    });
+
+    $('chkSoundOnly').addEventListener('change', e => {
+      state.soundOnly = e.target.checked;
+      saveState();
+      updateBadgesAndWeights();
+    });
+    $('chkBlindBlack').addEventListener('change', e => {
+      state.blindBlack = e.target.checked;
+      saveState();
+      updateBadgesAndWeights();
+    });
+    $('chkNoRepeat').addEventListener('change', e => { state.noRepeat = e.target.checked; saveState(); });
+    $('chkVibrate').addEventListener('change', e => { state.vibrate = e.target.checked; saveState(); });
+    $('vibrateMs').addEventListener('input', e => {
+      state.vibrateMs = Number(e.target.value);
+      $('vibrateMsVal').textContent = `${state.vibrateMs}ms`;
+      saveState();
+    });
+
+    // Timer inputs with auto-validation Min <= Max
+    $('minDelay').addEventListener('change', e => {
+      let v = parseFloat(e.target.value);
+      if (isNaN(v) || v < 0.2) v = 0.2;
+      if (v > 120) v = 120;
+      state.minDelay = Number(v.toFixed(1));
+      if (state.maxDelay < state.minDelay) {
+        state.maxDelay = state.minDelay;
+        $('maxDelay').value = state.maxDelay;
+      }
+      e.target.value = state.minDelay;
+      saveState();
+      updateEstimate();
+    });
+    $('maxDelay').addEventListener('change', e => {
+      let v = parseFloat(e.target.value);
+      if (isNaN(v) || v < 0.2) v = 0.2;
+      if (v > 120) v = 120;
+      state.maxDelay = Number(v.toFixed(1));
+      if (state.maxDelay < state.minDelay) {
+        state.minDelay = state.maxDelay;
+        $('minDelay').value = state.minDelay;
+      }
+      e.target.value = state.maxDelay;
+      saveState();
+      updateEstimate();
+    });
+    $('prepSeconds').addEventListener('change', e => {
+      state.prepSeconds = Math.max(0, Math.min(15, Math.round(Number(e.target.value) || 0)));
+      e.target.value = state.prepSeconds;
+      saveState();
+      updateEstimate();
+    });
+    $('flashMode').addEventListener('change', e => {
+      state.flashMode = e.target.value;
+      $('flashDurWrap').classList.toggle('hidden', state.flashMode !== 'flash');
+      saveState();
+    });
+    $('flashDuration').addEventListener('input', e => {
+      state.flashDuration = Number(e.target.value);
+      $('flashDurVal').textContent = `${state.flashDuration.toFixed(1)} dtk`;
+      saveState();
+    });
+
+    // Session format seg
+    document.querySelectorAll('#sessionFormatSeg button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.sessionFormat = btn.dataset.fmt;
+        document.querySelectorAll('#sessionFormatSeg button').forEach(b => b.classList.toggle('active', b === btn));
+        $('singleWrap').classList.toggle('hidden', state.sessionFormat !== 'single');
+        $('roundsWrap').classList.toggle('hidden', state.sessionFormat !== 'rounds');
+        saveState();
+        updateEstimate();
+      });
+    });
+
+    $('totalReps').addEventListener('input', e => {
+      state.totalReps = Math.max(1, Math.min(999, parseInt(e.target.value, 10) || 1));
+      saveState(); updateEstimate();
+    });
+    $('chkInfinite').addEventListener('change', e => {
+      state.infinite = e.target.checked;
+      $('totalReps').disabled = state.infinite;
+      saveState(); updateEstimate();
+    });
+    $('roundCount').addEventListener('input', e => {
+      state.roundCount = Math.max(1, Math.min(99, parseInt(e.target.value, 10) || 1));
+      saveState(); updateEstimate();
+    });
+    $('repsPerRound').addEventListener('input', e => {
+      state.repsPerRound = Math.max(1, Math.min(500, parseInt(e.target.value, 10) || 1));
+      saveState(); updateEstimate();
+    });
+    $('restSeconds').addEventListener('input', e => {
+      state.restSeconds = Math.max(0, Math.min(600, parseInt(e.target.value, 10) || 0));
+      saveState(); updateEstimate();
+    });
+    $('chkDoubleBeepLast').addEventListener('change', e => { state.doubleBeepLast = e.target.checked; saveState(); });
+    $('chkRoundSignals').addEventListener('change', e => { state.roundSignals = e.target.checked; saveState(); });
+
+    // Audio & TTS
+    $('chkSoundEnabled').addEventListener('change', e => { state.soundEnabled = e.target.checked; saveState(); });
+    $('soundType').addEventListener('change', e => { state.soundType = e.target.value; saveState(); });
+    $('audioGain').addEventListener('input', e => {
+      state.audioGain = Number(e.target.value);
+      $('audioGainVal').textContent = `${state.audioGain}%`;
+      if (masterGain && audioCtx) masterGain.gain.setValueAtTime((state.audioGain / 100) * 0.95, audioCtx.currentTime);
+      saveState();
+    });
+    $('toneFreq').addEventListener('input', e => {
+      state.toneFreq = Number(e.target.value);
+      $('toneFreqVal').textContent = `${state.toneFreq} Hz`;
+      saveState();
+    });
+    $('toneDur').addEventListener('input', e => {
+      state.toneDur = Number(e.target.value);
+      $('toneDurVal').textContent = `${state.toneDur} ms`;
+      saveState();
+    });
+    $('chkTtsEnabled').addEventListener('change', e => {
+      state.ttsEnabled = e.target.checked;
+      $('ttsOptionsWrap').classList.toggle('hidden', !state.ttsEnabled);
+      saveState();
+      updateBadgesAndWeights();
+    });
+    $('ttsMode').addEventListener('change', e => { state.ttsMode = e.target.value; saveState(); });
+    $('ttsLang').addEventListener('change', e => { state.ttsLang = e.target.value; saveState(); });
+    $('ttsRate').addEventListener('input', e => {
+      state.ttsRate = Number(e.target.value);
+      $('ttsRateVal').textContent = `${state.ttsRate.toFixed(2)}×`;
+      saveState();
+    });
+    $('ttsVol').addEventListener('input', e => {
+      state.ttsVol = Number(e.target.value);
+      $('ttsVolVal').textContent = `${state.ttsVol}%`;
+      saveState();
+    });
+
+    const testAudioFn = () => {
+      ensureAudio();
+      const prevMute = session.muted;
+      session.muted = false;
+      const playBeep = state.soundEnabled && (!state.ttsEnabled || state.ttsMode === 'both');
+      if (playBeep) playTone(state.soundType, state.toneFreq, state.toneDur, 0);
+      if (state.ttsEnabled) {
+        const sample = state.ttsLang === 'en-US' ? 'Left Upper!' : 'Kiri Atas!';
+        speakTTS(sample);
+      }
+      vibrate(state.vibrateMs);
+      session.muted = prevMute;
+      showToast(state.ttsEnabled ? 'Tes bunyi & voice TTS dijalankan' : 'Tes bunyi dijalankan');
+    };
+    $('btnTestAudio').addEventListener('click', testAudioFn);
+    $('btnQuickTest').addEventListener('click', testAudioFn);
+
+    $('btnFullscreen').addEventListener('click', () => {
+      try {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+        } else {
+          document.exitFullscreen && document.exitFullscreen();
+        }
+      } catch (_) { /* ignore */ }
+    });
+
+    // Stimulus Bank Tabs
+    document.querySelectorAll('#bankTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('#bankTabs .tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tab}`));
+      });
+    });
+
+    // Color actions
+    $('chkShowColorName').addEventListener('change', e => { state.showColorName = e.target.checked; saveState(); });
+    $('btnResetColors').addEventListener('click', () => {
+      state.colors = DEFAULT_COLORS.map(c => ({ ...c }));
+      saveState(); renderColors(); updateBadgesAndWeights();
+      showToast('6 warna default dipulihkan');
+    });
+    $('btnAddColor').addEventListener('click', () => {
+      const hex = $('newColorHex').value;
+      const name = ($('newColorName').value || '').trim() || hex.toUpperCase();
+      state.colors.push({ id: uid('c'), name, hex, enabled: true });
+      $('newColorName').value = '';
+      saveState(); renderColors(); updateBadgesAndWeights();
+    });
+    $('newColorName').addEventListener('keydown', e => {
+      if (e.key === 'Enter') $('btnAddColor').click();
+    });
+    $('colorList').addEventListener('click', e => {
+      const del = e.target.closest('[data-action="del-color"]');
+      if (del) {
+        const id = del.dataset.id;
+        state.colors = state.colors.filter(c => c.id !== id);
+        saveState(); renderColors(); updateBadgesAndWeights();
+      }
+    });
+    $('colorList').addEventListener('change', e => {
+      if (e.target.dataset.action === 'toggle-color') {
+        const item = state.colors.find(c => c.id === e.target.dataset.id);
+        if (item) item.enabled = e.target.checked;
+        saveState(); renderColors(); updateBadgesAndWeights();
+      }
+    });
+
+    // Arrow actions
+    $('chkShowArrowLabel').addEventListener('change', e => { state.showArrowLabel = e.target.checked; saveState(); });
+    $('arrowColorMode').addEventListener('change', e => { state.arrowColorMode = e.target.value; saveState(); });
+    $('arrowGrid').addEventListener('click', e => {
+      if (e.target.closest('#btnToggleAllArrows')) {
+        const allOn = ARROW_DEFS.every(a => state.arrowsEnabled[a.id]);
+        ARROW_DEFS.forEach(a => { state.arrowsEnabled[a.id] = !allOn; });
+        saveState(); renderArrows(); updateBadgesAndWeights();
+        return;
+      }
+      const cell = e.target.closest('[data-action="toggle-arrow"]');
+      if (cell) {
+        const id = cell.dataset.id;
+        state.arrowsEnabled[id] = !state.arrowsEnabled[id];
+        saveState(); renderArrows(); updateBadgesAndWeights();
+      }
+    });
+
+    // Text actions
+    const addSingleText = () => {
+      const v = ($('newTextInput').value || '').trim();
+      if (!v) return;
+      state.texts.push({ id: uid('t'), label: v, enabled: true });
+      $('newTextInput').value = '';
+      saveState(); renderTexts(); updateBadgesAndWeights();
+    };
+    $('btnAddText').addEventListener('click', addSingleText);
+    $('newTextInput').addEventListener('keydown', e => { if (e.key === 'Enter') addSingleText(); });
+    $('btnAddBulkText').addEventListener('click', () => {
+      const raw = ($('bulkTextInput').value || '').trim();
+      if (!raw) return;
+      const parts = raw.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+      parts.forEach(p => state.texts.push({ id: uid('t'), label: p, enabled: true }));
+      $('bulkTextInput').value = '';
+      saveState(); renderTexts(); updateBadgesAndWeights();
+      showToast(`${parts.length} item berhasil ditambahkan`);
+    });
+    $('btnEnableAllText').addEventListener('click', () => {
+      state.texts.forEach(t => { t.enabled = true; });
+      saveState(); renderTexts(); updateBadgesAndWeights();
+    });
+    $('btnClearText').addEventListener('click', () => {
+      if (!state.texts.length) return;
+      state.texts = [];
+      saveState(); renderTexts(); updateBadgesAndWeights();
+      showToast('Semua item bebas dihapus');
+    });
+    $('textList').addEventListener('click', e => {
+      const del = e.target.closest('[data-action="del-text"]');
+      if (del) {
+        state.texts = state.texts.filter(t => t.id !== del.dataset.id);
+        saveState(); renderTexts(); updateBadgesAndWeights();
+      }
+    });
+    $('textList').addEventListener('change', e => {
+      if (e.target.dataset.action === 'toggle-text') {
+        const item = state.texts.find(t => t.id === e.target.dataset.id);
+        if (item) item.enabled = e.target.checked;
+        saveState(); renderTexts(); updateBadgesAndWeights();
+      }
+    });
+
+    // Image actions
+    $('chkShowImgLabel').addEventListener('change', e => { state.showImgLabel = e.target.checked; saveState(); });
+    $('imgFitMode').addEventListener('change', e => { state.imgFitMode = e.target.value; saveState(); });
+    $('btnPickImages').addEventListener('click', () => $('imageFileInput').click());
+    $('imageFileInput').addEventListener('change', async e => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      let added = 0;
+      showToast(`Memproses ${files.length} gambar...`);
+      for (const f of files) {
+        try {
+          const dataUrl = await compressImageFile(f, 1024, 0.82);
+          const baseName = (f.name || 'Gambar').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Gambar';
+          const imgObj = {
+            id: uid('img'),
+            label: baseName,
+            dataUrl,
+            enabled: true,
+            createdAt: Date.now() + added
+          };
+          customImages.push(imgObj);
+          idbPutImage(imgObj);
+          added++;
+        } catch (_) {
+          // skip unreadable
+        }
+      }
+      e.target.value = '';
+      renderImages();
+      updateBadgesAndWeights();
+      showToast(added ? `${added} gambar siap digunakan` : 'Tidak ada gambar valid yang ditambahkan', added === 0);
+    });
+    $('btnClearImages').addEventListener('click', () => {
+      if (!customImages.length) return;
+      customImages = [];
+      idbClearImages();
+      renderImages();
+      updateBadgesAndWeights();
+      showToast('Semua gambar kustom dihapus');
+    });
+    $('imgGrid').addEventListener('click', e => {
+      const del = e.target.closest('[data-action="del-img"]');
+      if (del) {
+        const id = del.dataset.id;
+        customImages = customImages.filter(i => i.id !== id);
+        idbDeleteImage(id);
+        renderImages();
+        updateBadgesAndWeights();
+      }
+    });
+    $('imgGrid').addEventListener('change', e => {
+      const id = e.target.dataset.id;
+      const item = customImages.find(i => i.id === id);
+      if (!item) return;
+      if (e.target.dataset.action === 'toggle-img') {
+        item.enabled = e.target.checked;
+        idbPutImage(item);
+        renderImages();
+        updateBadgesAndWeights();
+      } else if (e.target.dataset.action === 'rename-img') {
+        item.label = e.target.value.trim() || 'Gambar';
+        idbPutImage(item);
+      }
+    });
+
+    // Export / Import JSON / Reset
+    $('btnExportJson').addEventListener('click', () => {
+      const includeImages = $('chkExportWithImages').checked;
+      const payload = {
+        app: 'ReactionTimerMix',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        settings: state,
+        images: includeImages ? customImages : []
+      };
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const filename = `reaction-timer-backup-${new Date().toISOString().slice(0, 10)}.json`;
+
+      if (hasAndroidBridge && typeof window.AndroidBridge.saveJson === 'function') {
+        window.AndroidBridge.saveJson(filename, jsonStr);
+        showToast('Pilih lokasi simpan file JSON');
+        return;
+      }
+
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Backup JSON berhasil diunduh');
+    });
+
+    $('btnImportJson').addEventListener('click', () => $('importJsonInput').click());
+    $('importJsonInput').addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const nextSettings = parsed.settings || parsed;
+          if (typeof nextSettings !== 'object' || !nextSettings) throw new Error('Format tidak valid');
+          const def = createDefaultState();
+          state = {
+            ...def,
+            ...nextSettings,
+            categories: { ...def.categories, ...(nextSettings.categories || {}) },
+            weights: { ...def.weights, ...(nextSettings.weights || {}) },
+            arrowsEnabled: { ...def.arrowsEnabled, ...(nextSettings.arrowsEnabled || {}) },
+            colors: Array.isArray(nextSettings.colors) ? nextSettings.colors : def.colors,
+            texts: Array.isArray(nextSettings.texts) ? nextSettings.texts : def.texts
+          };
+          saveState();
+
+          if (Array.isArray(parsed.images) && parsed.images.length) {
+            customImages = parsed.images.filter(i => i && i.dataUrl);
+            idbClearImages();
+            customImages.forEach(i => idbPutImage(i));
+          }
+          syncFormFromState();
+          showToast('Pengaturan JSON berhasil dimuat');
+        } catch (_) {
+          showToast('File JSON tidak valid / rusak', true);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    $('btnResetAll').addEventListener('click', () => {
+      if (!confirm('Reset semua pengaturan ke default? (Gambar kustom tidak dihapus)')) return;
+      state = createDefaultState();
+      saveState();
+      syncFormFromState();
+      showToast('Pengaturan dikembalikan ke default');
+    });
+
+    // Session buttons
+    $('btnStart').addEventListener('click', startSession);
+    $('btnMute').addEventListener('click', () => {
+      session.muted = !session.muted;
+      $('btnMute').textContent = session.muted ? '🔇 Mute' : '🔊 Suara';
+      $('btnMute').classList.toggle('muted', session.muted);
+      if (session.muted) stopTTS();
+    });
+    $('btnPause').addEventListener('click', togglePause);
+    $('btnStop').addEventListener('click', () => finishSession(true));
+    $('btnLock').addEventListener('click', lockScreen);
+
+    // Summary modal buttons
+    $('btnCloseSummary').addEventListener('click', closeSummary);
+    $('btnSummaryBack').addEventListener('click', closeSummary);
+    $('btnSummaryRetry').addEventListener('click', () => { closeSummary(); startSession(); });
+    $('btnCopySummary').addEventListener('click', copySummaryText);
+
+    // Lock Shield: hold 1.2s OR triple tap
+    setupUnlockGestures();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. SESSION ENGINE (Drift-corrected, Pause/Resume, Rounds, Rest, Mix, Sound Only)
+  // ---------------------------------------------------------------------------
+  const session = {
+    active: false,
+    paused: false,
+    locked: false,
+    muted: false,
+    phase: 'idle', // prep | run | rest
+    round: 1,
+    totalRounds: 1,
+    repInRound: 0,
+    targetRepsPerRound: 20,
+    infinite: false,
+    totalRepsDone: 0,
+    sessionStartPerf: 0,
+    pausedAccumMs: 0,
+    pauseStartPerf: 0,
+    timeoutId: null,
+    flashTimeoutId: null,
+    clockRafId: null,
+    pendingAction: null,
+    pendingDuePerf: 0,
+    pendingRemainingMs: 0,
+    lastItemKey: null,
+    lastShownDelay: 0,
+    log: []
+  };
+
+  function validateBeforeStart() {
+    const enabledChecked = ['color', 'arrow', 'text', 'image'].filter(c => state.categories[c]);
+    if (!enabledChecked.length) {
+      showToast('Pilih minimal 1 kategori di Bagian 1 (Mode & Campur)!', true);
+      return false;
+    }
+    const readyCats = getEnabledCategoriesWithItems();
+    if (!readyCats.length) {
+      showToast('Kategori yang dicentang belum memiliki item aktif!', true);
+      return false;
+    }
+    if (state.soundOnly && !state.soundEnabled && !state.ttsEnabled && !state.vibrate) {
+      showToast('Mode Sound Only butuh minimal Bunyi, TTS, atau Getar aktif!', true);
+      return false;
+    }
+    return true;
+  }
+
+  function clearTimers() {
+    if (session.timeoutId) { clearTimeout(session.timeoutId); session.timeoutId = null; }
+    if (session.flashTimeoutId) { clearTimeout(session.flashTimeoutId); session.flashTimeoutId = null; }
+  }
+
+  function scheduleAction(delayMs, fn) {
+    clearTimeout(session.timeoutId);
+    session.pendingAction = fn;
+    session.pendingRemainingMs = Math.max(0, delayMs);
+    session.pendingDuePerf = performance.now() + session.pendingRemainingMs;
+    session.timeoutId = setTimeout(() => {
+      session.timeoutId = null;
+      const act = session.pendingAction;
+      session.pendingAction = null;
+      if (session.active && !session.paused && act) act();
+    }, session.pendingRemainingMs);
+  }
+
+  function getElapsedSec() {
+    if (!session.active) return 0;
+    const now = session.paused ? session.pauseStartPerf : performance.now();
+    return Math.max(0, (now - session.sessionStartPerf - session.pausedAccumMs) / 1000);
+  }
+
+  function updateHud() {
+    if (!session.active) return;
+    $('hudClock').textContent = formatTime(getElapsedSec(), true);
+    if (state.sessionFormat === 'rounds') {
+      $('hudRound').textContent = `Ronde ${session.round}/${session.totalRounds}`;
+      $('hudRound').classList.remove('hidden');
+      $('hudRep').textContent = `Rep ${session.repInRound}/${session.targetRepsPerRound}`;
+      const totalAll = session.totalRounds * session.targetRepsPerRound;
+      $('hudProgress').style.width = `${Math.min(100, (session.totalRepsDone / totalAll) * 100)}%`;
+    } else {
+      $('hudRound').classList.add('hidden');
+      if (session.infinite) {
+        $('hudRep').textContent = `Rep ${session.totalRepsDone} / ∞`;
+        $('hudProgress').style.width = '100%';
+      } else {
+        $('hudRep').textContent = `Rep ${session.totalRepsDone}/${session.targetRepsPerRound}`;
+        $('hudProgress').style.width = `${Math.min(100, (session.totalRepsDone / session.targetRepsPerRound) * 100)}%`;
+      }
+    }
+  }
+
+  function clockLoop() {
+    if (!session.active) return;
+    updateHud();
+    session.clockRafId = requestAnimationFrame(clockLoop);
+  }
+
+  function setStageBg(bg) {
+    $('stage').style.background = state.soundOnly ? '#000000' : bg;
+  }
+
+  function renderSoundOnlyPlaceholder(label = '') {
+    $('stageCenter').innerHTML = `
+      <div class="sound-only-indicator">
+        <div class="pulse-dot"></div>
+        <span>Sound Only${label ? ' • ' + escapeHtml(label) : ''}</span>
+      </div>
+    `;
+  }
+
+  function renderNeutralBlank() {
+    setStageBg('#0b0e14');
+    if (state.soundOnly) {
+      renderSoundOnlyPlaceholder();
+    } else {
+      $('stageCenter').innerHTML = '';
+    }
+  }
+
+  function startSession() {
+    if (!validateBeforeStart()) return;
+    ensureAudio();
+    acquireWakeLock();
+
+    clearTimers();
+    cancelAnimationFrame(session.clockRafId);
+    stopTTS();
+
+    session.active = true;
+    session.paused = false;
+    session.locked = false;
+    session.muted = false;
+    session.round = 1;
+    session.repInRound = 0;
+    session.totalRepsDone = 0;
+    session.lastItemKey = null;
+    session.log = [];
+    session.pausedAccumMs = 0;
+    session.pauseStartPerf = 0;
+
+    if (state.sessionFormat === 'rounds') {
+      session.totalRounds = Math.max(1, Number(state.roundCount) || 1);
+      session.targetRepsPerRound = Math.max(1, Number(state.repsPerRound) || 1);
+      session.infinite = false;
+    } else {
+      session.totalRounds = 1;
+      session.targetRepsPerRound = Math.max(1, Number(state.totalReps) || 1);
+      session.infinite = !!state.infinite;
+    }
+
+    $('btnMute').textContent = '🔊 Suara';
+    $('btnMute').classList.remove('muted');
+    $('btnPause').textContent = '⏸ Jeda';
+    $('lockShield').classList.remove('open');
+
+    const stage = $('stage');
+    stage.classList.add('open');
+    stage.classList.toggle('sound-only', !!state.soundOnly);
+    stage.classList.toggle('blind-black', !!state.soundOnly && !!state.blindBlack);
+    document.body.classList.add('session-active');
+
+    session.sessionStartPerf = performance.now();
+    clockLoop();
+
+    const prep = Math.max(0, Number(state.prepSeconds) || 0);
+    if (prep > 0) {
+      runPrepCountdown(prep, () => {
+        playRoundHorn(false);
+        scheduleNextRoll();
+      });
+    } else {
+      playRoundHorn(false);
+      scheduleNextRoll();
+    }
+  }
+
+  function runPrepCountdown(secondsLeft, onDone) {
+    session.phase = 'prep';
+    setStageBg('#0b0e14');
+    if (secondsLeft <= 0) {
+      onDone();
+      return;
+    }
+    if (state.soundOnly) {
+      renderSoundOnlyPlaceholder(`Siap ${secondsLeft}`);
+    } else {
+      $('stageCenter').innerHTML = `
+        <div class="prep-sub">SIAP</div>
+        <div class="prep-num">${secondsLeft}</div>
+      `;
+    }
+    if (secondsLeft <= 3) playPrepTick(false);
+    vibrate(45);
+    scheduleAction(1000, () => runPrepCountdown(secondsLeft - 1, onDone));
+  }
+
+  function runRestCountdown(secondsLeft) {
+    session.phase = 'rest';
+    setStageBg('#0b1320');
+    if (secondsLeft <= 0) {
+      session.round++;
+      session.repInRound = 0;
+      playRoundHorn(false);
+      scheduleNextRoll();
+      return;
+    }
+    if (state.soundOnly) {
+      renderSoundOnlyPlaceholder(`Rest ${secondsLeft}s`);
+    } else {
+      $('stageCenter').innerHTML = `
+        <div class="prep-sub" style="color:#fcd34d;">ISTIRAHAT</div>
+        <div class="prep-num" style="color:#f59e0b;">${secondsLeft}</div>
+        <div style="font-size:16px;font-weight:700;color:var(--muted);margin-top:8px;">Lanjut ke Ronde ${session.round + 1}/${session.totalRounds}</div>
+      `;
+    }
+    if (secondsLeft <= 3) playPrepTick(false);
+    scheduleAction(1000, () => runRestCountdown(secondsLeft - 1));
+  }
+
+  function pickRandomItem() {
+    const byCat = getActiveItemsByCat();
+    const readyCats = getEnabledCategoriesWithItems();
+    const allReadyEntries = [];
+    readyCats.forEach(cat => {
+      byCat[cat].forEach(item => {
+        allReadyEntries.push({ cat, item, key: `${cat}:${item.id}` });
+      });
+    });
+
+    if (!allReadyEntries.length) return null;
+
+    // Build weighted pick of category
+    const weightedCats = readyCats.map(cat => ({
+      cat,
+      w: Math.max(0.01, Number(state.weights[cat]) || 0)
+    }));
+    const sumW = weightedCats.reduce((acc, x) => acc + x.w, 0);
+
+    const canAvoidRepeat = state.noRepeat && allReadyEntries.length > 1 && session.lastItemKey !== null;
+
+    for (let attempt = 0; attempt < 8; attempt++) {
+      let r = Math.random() * sumW;
+      let chosenCat = weightedCats[0].cat;
+      for (const wc of weightedCats) {
+        r -= wc.w;
+        if (r <= 0) { chosenCat = wc.cat; break; }
+      }
+      const pool = byCat[chosenCat];
+      const candidates = canAvoidRepeat
+        ? pool.filter(it => `${chosenCat}:${it.id}` !== session.lastItemKey)
+        : pool;
+      if (candidates.length) {
+        const picked = candidates[Math.floor(Math.random() * candidates.length)];
+        return { cat: chosenCat, item: picked, key: `${chosenCat}:${picked.id}` };
+      }
+    }
+
+    // Fallback excluding lastItemKey across all categories
+    const fallbackPool = canAvoidRepeat
+      ? allReadyEntries.filter(e => e.key !== session.lastItemKey)
+      : allReadyEntries;
+    return fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
+  }
+
+  function scheduleNextRoll() {
+    session.phase = 'run';
+    const min = Math.max(0.2, Number(state.minDelay) || 1.0);
+    const max = Math.max(min, Number(state.maxDelay) || min);
+    const delaySec = min + Math.random() * (max - min);
+    session.lastShownDelay = delaySec;
+    scheduleAction(delaySec * 1000, () => triggerRoll(delaySec));
+  }
+
+  function displayStimulus(entry) {
+    const { cat, item } = entry;
+    if (state.soundOnly) {
+      setStageBg('#000000');
+      renderSoundOnlyPlaceholder();
+      return;
+    }
+
+    if (cat === 'color') {
+      setStageBg(item.hex);
+      const txtCol = contrastText(item.hex);
+      if (state.showColorName) {
+        const sz = item.name.length <= 7 ? 'clamp(52px, 16vw, 128px)' : 'clamp(36px, 10vw, 88px)';
+        $('stageCenter').innerHTML = `<div class="stim-label" style="color:${txtCol};font-size:${sz};">${escapeHtml(item.name.toUpperCase())}</div>`;
+      } else {
+        $('stageCenter').innerHTML = '';
+      }
+    } else if (cat === 'arrow') {
+      setStageBg('#0b0e14');
+      let color = state.arrowColorMode || '#ffffff';
+      if (color === 'random') {
+        const activeColors = state.colors.filter(c => c.enabled);
+        color = activeColors.length ? activeColors[Math.floor(Math.random() * activeColors.length)].hex : '#22d3ee';
+      }
+      const labelHtml = state.showArrowLabel
+        ? `<div class="stim-label" style="color:#ffffff;font-size:clamp(28px, 7vw, 52px);">${escapeHtml(item.label.toUpperCase())}</div>`
+        : '';
+      $('stageCenter').innerHTML = `<div class="stim-arrow-wrap">${arrowSvg(item.angle, color)}${labelHtml}</div>`;
+    } else if (cat === 'text') {
+      setStageBg('#0b0e14');
+      const len = item.label.length;
+      const sz = len <= 2
+        ? 'clamp(110px, 34vw, 240px)'
+        : len <= 8
+          ? 'clamp(54px, 15vw, 132px)'
+          : len <= 16
+            ? 'clamp(36px, 9.5vw, 86px)'
+            : 'clamp(28px, 7vw, 62px)';
+      $('stageCenter').innerHTML = `<div class="stim-label" style="color:#f8fafc;font-size:${sz};">${escapeHtml(item.label)}</div>`;
+    } else if (cat === 'image') {
+      setStageBg('#000000');
+      const fit = state.imgFitMode === 'cover' ? 'cover' : 'contain';
+      const cap = state.showImgLabel && item.label
+        ? `<div class="stim-img-caption">${escapeHtml(item.label)}</div>`
+        : '';
+      $('stageCenter').innerHTML = `<div class="stim-img-full"><img src="${item.dataUrl}" style="object-fit:${fit};" alt="${escapeHtml(item.label)}">${cap}</div>`;
+    }
+  }
+
+  function triggerRoll(delaySec) {
+    const entry = pickRandomItem();
+    if (!entry) {
+      finishSession(true);
+      return;
+    }
+
+    session.repInRound++;
+    session.totalRepsDone++;
+    session.lastItemKey = entry.key;
+
+    const isLastRepOfRound = !session.infinite && (session.repInRound >= session.targetRepsPerRound);
+    const labelText = entry.cat === 'color' ? entry.item.name : entry.item.label;
+    const catNames = { color: 'Warna', arrow: 'Arrow', text: 'Teks', image: 'Gambar' };
+
+    // Simultaneous trigger: Visual + Audio + TTS + Vibrate
+    displayStimulus(entry);
+    playCueAudio(isLastRepOfRound);
+    if (state.ttsEnabled) speakTTS(labelText);
+    vibrate(state.vibrateMs);
+
+    session.log.push({
+      seq: session.totalRepsDone,
+      round: session.round,
+      repInRound: session.repInRound,
+      cat: entry.cat,
+      catName: catNames[entry.cat],
+      itemKey: entry.key,
+      label: labelText,
+      swatch: entry.cat === 'color' ? entry.item.hex : null,
+      delay: delaySec
+    });
+
+    updateHud();
+
+    // Optional flash-off timer
+    clearTimeout(session.flashTimeoutId);
+    if (!state.soundOnly && state.flashMode === 'flash') {
+      const flashMs = Math.max(100, (Number(state.flashDuration) || 0.5) * 1000);
+      session.flashTimeoutId = setTimeout(() => {
+        if (session.active && !session.paused && session.phase === 'run') {
+          renderNeutralBlank();
+        }
+      }, flashMs);
+    }
+
+    // Decide next step
+    if (isLastRepOfRound) {
+      if (state.sessionFormat === 'rounds' && session.round < session.totalRounds) {
+        const waitAfterLast = (!state.soundOnly && state.flashMode === 'hold') ? 700 : Math.max(500, (Number(state.flashDuration) || 0.5) * 1000 + 250);
+        scheduleAction(waitAfterLast, () => {
+          playRoundHorn(true);
+          const restSec = Math.max(0, Number(state.restSeconds) || 0);
+          if (restSec > 0) {
+            runRestCountdown(restSec);
+          } else {
+            session.round++;
+            session.repInRound = 0;
+            playRoundHorn(false);
+            scheduleNextRoll();
+          }
+        });
+      } else {
+        const waitEnd = Math.max(650, state.ttsEnabled ? 1100 : 700);
+        scheduleAction(waitEnd, () => {
+          playRoundHorn(true);
+          finishSession(false);
+        });
+      }
+    } else {
+      scheduleNextRoll();
+    }
+  }
+
+  function togglePause() {
+    if (!session.active) return;
+    if (!session.paused) {
+      session.paused = true;
+      session.pauseStartPerf = performance.now();
+      session.pendingRemainingMs = Math.max(0, session.pendingDuePerf - session.pauseStartPerf);
+      clearTimers();
+      stopTTS();
+      $('btnPause').textContent = '▶ Lanjut';
+    } else {
+      session.paused = false;
+      session.pausedAccumMs += (performance.now() - session.pauseStartPerf);
+      $('btnPause').textContent = '⏸ Jeda';
+      if (session.pendingAction) {
+        scheduleAction(session.pendingRemainingMs, session.pendingAction);
+      }
+    }
+  }
+
+  function lockScreen() {
+    if (!session.active) return;
+    session.locked = true;
+    $('lockShield').classList.add('open');
+    showToast('Layar dikunci. Tahan tombol bawah 1,2 dtk untuk buka.');
+  }
+
+  function unlockScreen() {
+    session.locked = false;
+    $('lockShield').classList.remove('open');
+    $('unlockFill').style.width = '0%';
+    showToast('Layar dibuka');
+  }
+
+  function setupUnlockGestures() {
+    const btn = $('unlockHoldBtn');
+    const fill = $('unlockFill');
+    let holdStart = 0;
+    let holdRaf = null;
+    let tapCount = 0;
+    let tapTimer = null;
+
+    const startHold = e => {
+      e.preventDefault();
+      if (!session.locked) return;
+      // Also support rapid 3x tap fallback
+      tapCount++;
+      clearTimeout(tapTimer);
+      if (tapCount >= 3) {
+        tapCount = 0;
+        cancelAnimationFrame(holdRaf);
+        unlockScreen();
+        return;
+      }
+      tapTimer = setTimeout(() => { tapCount = 0; }, 700);
+
+      holdStart = performance.now();
+      const step = () => {
+        if (!session.locked || !holdStart) return;
+        const pct = Math.min(100, ((performance.now() - holdStart) / 1200) * 100);
+        fill.style.width = `${pct}%`;
+        if (pct >= 100) {
+          holdStart = 0;
+          unlockScreen();
+          return;
+        }
+        holdRaf = requestAnimationFrame(step);
+      };
+      holdRaf = requestAnimationFrame(step);
+    };
+
+    const endHold = () => {
+      holdStart = 0;
+      cancelAnimationFrame(holdRaf);
+      fill.style.width = '0%';
+    };
+
+    btn.addEventListener('pointerdown', startHold);
+    btn.addEventListener('pointerup', endHold);
+    btn.addEventListener('pointercancel', endHold);
+    btn.addEventListener('pointerleave', endHold);
+  }
+
+  function finishSession(stoppedEarly = false) {
+    if (!session.active) return;
+    const totalDur = getElapsedSec();
+    clearTimers();
+    cancelAnimationFrame(session.clockRafId);
+    stopTTS();
+    releaseWakeLock();
+
+    session.active = false;
+    session.paused = false;
+    session.locked = false;
+
+    $('stage').classList.remove('open', 'sound-only', 'blind-black');
+    $('lockShield').classList.remove('open');
+    document.body.classList.remove('session-active');
+
+    renderSummary(totalDur, stoppedEarly);
+  }
+
+  function renderSummary(totalDur, stoppedEarly) {
+    const reps = session.log.length;
+    $('sumSubtitle').textContent = stoppedEarly
+      ? `Dihentikan manual • ${state.soundOnly ? 'Mode Sound Only' : 'Mode Visual'} • ${session.round}/${session.totalRounds} ronde`
+      : `Selesai penuh • ${state.soundOnly ? 'Mode Sound Only' : 'Mode Visual'} • ${session.totalRounds} ronde`;
+    $('sumDur').textContent = formatTime(totalDur, true);
+    $('sumReps').textContent = String(reps);
+
+    if (reps > 0) {
+      const delays = session.log.map(r => r.delay);
+      const avg = delays.reduce((a, b) => a + b, 0) / reps;
+      const minD = Math.min(...delays);
+      const maxD = Math.max(...delays);
+      $('sumAvg').textContent = `${avg.toFixed(2)}s`;
+      $('sumMinMax').textContent = `${minD.toFixed(1)}s / ${maxD.toFixed(1)}s`;
+    } else {
+      $('sumAvg').textContent = '0.00s';
+      $('sumMinMax').textContent = '-';
+    }
+
+    // Category distribution
+    const catCounts = {};
+    const itemCounts = {};
+    session.log.forEach(r => {
+      catCounts[r.catName] = (catCounts[r.catName] || 0) + 1;
+      if (!itemCounts[r.itemKey]) {
+        itemCounts[r.itemKey] = { label: r.label, catName: r.catName, swatch: r.swatch, count: 0 };
+      }
+      itemCounts[r.itemKey].count++;
+    });
+
+    const catEntries = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+    $('sumCatWrap').classList.toggle('hidden', catEntries.length <= 1);
+    $('sumCatList').innerHTML = catEntries.map(([k, cnt]) => {
+      const pct = reps ? (cnt / reps) * 100 : 0;
+      return `<div class="dist-item">
+        <div class="dist-label">${escapeHtml(k)}</div>
+        <div class="dist-bar-bg"><div class="dist-bar-fill" style="width:${pct}%"></div></div>
+        <div style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums;">${cnt}×</div>
+      </div>`;
+    }).join('');
+
+    const itemEntries = Object.values(itemCounts).sort((a, b) => b.count - a.count);
+    $('sumItemList').innerHTML = itemEntries.length
+      ? itemEntries.map(it => {
+          const pct = reps ? (it.count / reps) * 100 : 0;
+          const dot = it.swatch
+            ? `<span style="width:10px;height:10px;border-radius:3px;background:${escapeHtml(it.swatch)};display:inline-block;flex-shrink:0;"></span>`
+            : '';
+          return `<div class="dist-item">
+            <div class="dist-label">${dot}${escapeHtml(it.label)}</div>
+            <div class="dist-bar-bg"><div class="dist-bar-fill" style="width:${pct}%;background:${it.swatch ? escapeHtml(it.swatch) : 'var(--accent)'}"></div></div>
+            <div style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums;">${it.count}×</div>
+          </div>`;
+        }).join('')
+      : `<div class="hint">Belum ada repetisi yang tercatat.</div>`;
+
+    $('sumLogBody').innerHTML = session.log.length
+      ? session.log.map(r => `<tr>
+          <td>${r.seq}</td>
+          <td>${r.round}</td>
+          <td>${r.repInRound}</td>
+          <td>${escapeHtml(r.catName)}</td>
+          <td>${r.swatch ? `<span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${escapeHtml(r.swatch)};margin-right:5px;"></span>` : ''}${escapeHtml(r.label)}</td>
+          <td>${r.delay.toFixed(2)}s</td>
+        </tr>`).join('')
+      : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">Kosong</td></tr>`;
+
+    $('summaryModal').classList.add('open');
+  }
+
+  function closeSummary() {
+    $('summaryModal').classList.remove('open');
+  }
+
+  function copySummaryText() {
+    const lines = [
+      '=== RINGKASAN REACTION TIMER MIX ===',
+      `Durasi: ${$('sumDur').textContent} | Total Rep: ${$('sumReps').textContent} | Rata² Jeda: ${$('sumAvg').textContent}`,
+      ...session.log.map(r => `#${r.seq} [R${r.round}.${r.repInRound}] ${r.catName}: ${r.label} (${r.delay.toFixed(2)}s)`)
+    ];
+    const txt = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => showToast('Ringkasan disalin ke clipboard')).catch(() => showToast('Gagal menyalin', true));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Ringkasan disalin ke clipboard'); } catch (_) { showToast('Gagal menyalin', true); }
+      ta.remove();
+    }
+  }
+
+  // Android hardware back handler
+  window.__handleAndroidBack = () => {
+    if (session.active) {
+      if (session.locked) {
+        showToast('Layar masih terkunci! Buka kunci dulu.');
+        return true;
+      }
+      if (!session.paused) togglePause();
+      if (confirm('Akhiri sesi yang sedang berjalan?')) {
+        finishSession(true);
+      }
+      return true;
+    }
+    if ($('summaryModal').classList.contains('open')) {
+      closeSummary();
+      return true;
+    }
+    return false;
+  };
+
+  // Boot
+  bindEvents();
+  syncFormFromState();
+  initIndexedDB();
+})();
+</script>
+</body>
+</html>
